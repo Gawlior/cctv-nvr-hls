@@ -1,0 +1,76 @@
+// Prisma schema for Portal CCTV Publik
+// Database: SQLite (see docs/DECISIONS.md)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String      @id @default(cuid())
+  email      String      @unique
+  name       String?
+  password   String      // bcrypt/argon2 hash
+  role       String      @default("operator") // "admin" | "operator"
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  accessLogs AccessLog[]
+
+  @@index([role])
+}
+
+model Nvr {
+  id        String   @id @default(cuid())
+  name      String
+  host      String
+  port      Int      @default(554)
+  username  String
+  password  String   // AES-256-GCM encrypted
+  brand     String   @default("generic") // "dahua" | "hikvision" | "hanwha" | "generic"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  cameras   Camera[]
+
+  @@index([brand])
+}
+
+model Camera {
+  id           String   @id @default(cuid())
+  name         String
+  description  String?
+  nvrId        String
+  channel      Int      // channel number on NVR (1-based)
+  streamType   String   @default("sub") // "main" | "sub"
+  rtspUrl      String   // full URL, AES-256-GCM encrypted at rest
+  latitude     Float?
+  longitude    Float?
+  category     String?  // "lalu-lintas" | "fasilitas" | "lain"
+  isPublic     Boolean  @default(true)
+  isActive     Boolean  @default(true)
+  thumbnailUrl String?
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  nvr          Nvr      @relation(fields: [nvrId], references: [id], onDelete: Cascade)
+
+  @@unique([nvrId, channel])
+  @@index([isPublic, isActive])
+  @@index([category])
+}
+
+model AccessLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  ip        String
+  action    String
+  resource  String?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([userId])
+}

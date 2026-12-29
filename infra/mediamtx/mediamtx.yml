@@ -1,0 +1,97 @@
+# =============================================================================
+# MediaMTX - konfigurasi NATIVE (Windows/Linux tanpa Docker)
+# Portal CCTV Publik
+# =============================================================================
+# Semua listener sengaja di-bind ke 127.0.0.1 (loopback) supaya MediaMTX tidak
+# pernah terekspos langsung ke jaringan/publik. Browser TIDAK mengakses MediaMTX;
+# backend Next.js yang mem-proxy WHEP/HLS dan memanggil Control API.
+#
+# Jalankan (dari root proyek):
+#   .\.tools\mediamtx\mediamtx.exe .\infra\mediamtx\mediamtx.yml
+#   (atau: mediamtx .\infra\mediamtx\mediamtx.yml  jika sudah di PATH)
+#
+# Verifikasi:
+#   http://127.0.0.1:9997/v3/paths/list
+#   http://127.0.0.1:9997/v3/info
+#
+# Catatan versi: field di bawah mengikuti MediaMTX v1.23.x (juga kompatibel
+# dengan seri 1.x sebelumnya untuk field yang dipakai).
+# =============================================================================
+
+# ---- Logging ----
+logLevel: info
+logDestinations: [stdout]
+logStructured: false
+
+# ---- Control API (dipakai backend untuk menambah/menghapus path kamera) ----
+api: yes
+apiAddress: 127.0.0.1:9997
+
+# Fitur yang tidak dipakai dinonaktifkan agar tidak ada port lain yang terbuka.
+metrics: no
+pprof: no
+playback: no
+ui: no
+
+# ---- RTSP server (loopback, hanya untuk debug native) ----
+rtsp: yes
+rtspAddress: 127.0.0.1:8554
+# Server RTSP tidak perlu terima UDP; MediaMTX menarik sumber NVR dengan TCP.
+rtspTransports: [tcp]
+
+# ---- Protokol lain yang tidak dipakai ----
+rtmp: no
+srt: no
+moq: no
+
+# ---- HLS / LL-HLS (fallback player; diakses backend lewat proxy) ----
+hls: yes
+hlsAddress: 127.0.0.1:8888
+# LL-HLS (lowLatency) untuk latensi rendah lewat partial segments. Playlist
+# tetap memuat segmen penuh sehingga klien HLS biasa tetap bisa memutar URL
+# yang sama; fallback ke HLS biasa dilakukan oleh player (bukan endpoint/
+# varian terpisah). H.264 adalah codec paling kompatibel; H.265/HEVC hanya
+# berjalan bila browser/perangkat mendukung HEVC.
+# Rekomendasi di NVR/kamera: GOP 1 detik (keyframe interval = FPS) agar
+# segmen dan partial segment memiliki durasi yang stabil.
+hlsVariant: lowLatency
+hlsPartDuration: 200ms
+hlsSegmentDuration: 1s
+hlsSegmentCount: 7
+hlsSegmentMaxSize: 50M
+# HLS dibuat on-demand saat pertama kali diminta (hemat koneksi NVR & CPU);
+# jangan set yes agar sourceOnDemand tidak selalu menarik stream tanpa penonton.
+hlsAlwaysRemux: no
+hlsAllowOrigins: ["*"]
+
+# ---- WebRTC / WHEP (prioritas utama, latensi rendah) ----
+webrtc: yes
+webrtcAddress: 127.0.0.1:8889
+# Listener UDP/ICE. 0.0.0.0 agar perangkat lain di LAN bisa menerima media
+# WebRTC langsung; WHEP/HTTP (webrtcAddress) tetap hanya loopback (di-proxy app).
+# Buka UDP 8889 di Windows Firewall (Private) bila memakai WebRTC LAN.
+webrtcLocalUDPAddress: 0.0.0.0:8889
+webrtcIPsFromInterfaces: true
+# Kosong = kandidat host diambil dari semua interface + loopback (termasuk IP LAN).
+# Untuk akses dari internet (bukan tunnel), isi IP publik/domain server, mis.
+# ["203.0.113.10"] atau ["cctv.example.go.id"], dan teruskan UDP 8889 di router.
+webrtcAdditionalHosts: []
+webrtcAllowOrigins: ["*"]
+
+# ---- Autentikasi ----
+# Tidak ditulis di sini: MediaMTX memakai default internal auth-nya, yaitu
+#   - user "any": publish/read/playback (tanpa password)
+#   - user "any" dari 127.0.0.1 / ::1: api/metrics/pprof
+# Karena API hanya listen di 127.0.0.1, backend di mesin yang sama bisa memanggil
+# API tanpa kredensial, dan pihak lain tidak bisa menjangkau API.
+authMethod: internal
+
+# ---- Paths ----
+# Sengaja kosong. Path kamera (cam_<cameraId>) ditambahkan/dihapus secara dinamis
+# oleh backend melalui Control API v3:
+#   POST   /v3/config/paths/add/cam_<id>   { source, sourceOnDemand, rtspTransport: "tcp" }
+#   PATCH  /v3/config/paths/patch/cam_<id>
+#   DELETE /v3/config/paths/delete/cam_<id>
+# Path yang ditambah via API bersifat in-memory (tidak ditulis ke file ini);
+# setelah MediaMTX restart, backend perlu sinkronisasi ulang path kamera.
+paths: {}

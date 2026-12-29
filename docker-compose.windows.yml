@@ -1,0 +1,52 @@
+# =============================================================================
+# Portal CCTV Publik - overlay Docker Desktop Windows (backend WSL2)
+# =============================================================================
+# Ini BUKAN file compose mandiri; ia menimpa docker-compose.yml. Pemakaian:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.windows.yml --profile edge up -d --build
+#
+# atau set environment (PowerShell):
+#   $env:COMPOSE_FILE = "docker-compose.yml;docker-compose.windows.yml"
+#   docker compose --profile edge up -d --build
+#
+# Yang berbeda di Docker Desktop Windows + WSL2:
+#   1. MediaMTX WebRTC/ICE TIDAK BISA memakai loopback.
+#      Browser mengakses WHEP signaling lewat proxy app (HTTPS/HTTP biasa),
+#      tetapi media WebRTC (UDP) harus menjangkau container lewat port yang
+#      dipublish Docker Desktop. Kandidat ICE "127.0.0.1" / "localhost" TIDAK
+#      bisa dipakai browsernya sendiri maupun perangkat lain.
+#      -> Isi MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS di .env dengan IP LAN mesin
+#         Windows (cek: ipconfig -> IPv4 Address, mis. 192.168.1.50), BUKAN
+#         127.0.0.1 dan BUKAN IP internal Docker (172.x).
+#      -> Bila ada beberapa adapter (Wi-Fi + Ethernet/VPN), isi dipisah koma,
+#         mis. MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS=192.168.1.50,10.10.20.5
+#   2. Port WebRTC 8889/udp harus dipublish ke host. Docker Desktop mem-forward
+#      port ini dari Windows ke container lewat WSL2; pastikan Windows Defender
+#      Firewall mengizinkan UDP 8889 (jaringan Private). 8889/tcp sengaja TIDAK
+#      dipublish agar WHEP/MediaMTX tidak bisa diakses langsung dari luar.
+#   3. Jika browser di PC yang sama tetap gagal WebRTC, coba IP LAN host di
+#      .env lalu restart mediamtx: docker compose ... restart mediamtx.
+#      Untuk pengujian cepat dari PC yang sama, IP LAN host biasanya bekerja
+#      selama firewall mengizinkan; loopback tetap tidak disarankan.
+#   4. Jangan jalankan Docker Desktop untuk produksi; ini untuk development /
+#      demo di Windows. Produksi: Linux VPS (lihat docs/ops/DEPLOYMENT.md).
+# =============================================================================
+services:
+  mediamtx:
+    environment:
+      # Diisi dari .env (MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS=IP_LAN_MESIN_WINDOWS).
+      # Port 8889/udp sudah dipublish oleh docker-compose.yml (TCP tidak).
+      MTX_WEBRTCADDITIONALHOSTS: ${MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS:-}
+
+  app:
+    environment:
+      # Pastikan app memakai DNS internal Compose, bukan 127.0.0.1 dari .env.
+      MEDIAMTX_API_URL: http://mediamtx:9997
+      MEDIAMTX_HLS_URL: http://mediamtx:8888
+      MEDIAMTX_WEBRTC_URL: http://mediamtx:8889
+
+  snapshotter:
+    environment:
+      # Ikut .env; tidak ada perubahan khusus Windows. Volume bernama
+      # snapshots_data dipakai bersama app sehingga thumbnail bisa dibaca app.
+      SNAPSHOT_DIR: /app/snapshots

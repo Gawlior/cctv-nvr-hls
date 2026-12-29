@@ -1,0 +1,23 @@
+node_modules
+.next
+out
+dist
+coverage
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+Thumbs.db
+next-env.d.ts
+snapshots/
+*.tsbuildinfo
+.tools/
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-wal
+prisma/*.db-shm
+
+# Arsip lama berisi kredensial DB/NVR - jangan pernah di-commit
+cctv.zip
+

@@ -1,0 +1,116 @@
+# =============================================================================
+# MediaMTX - konfigurasi untuk CONTAINER (docker-compose.yml)
+# Portal CCTV Publik
+# =============================================================================
+# Mount ke container sebagai /mediamtx.yml (read-only):
+#   ./infra/mediamtx/mediamtx.docker.yml:/mediamtx.yml:ro
+#
+# Semua listener bind ke :port di dalam network Docker (bukan 127.0.0.1),
+# supaya container lain (app) bisa menjangkaunya lewat DNS service "mediamtx".
+#
+# Port yang DIPUBLISH ke host (lihat docker-compose.yml):
+#   - 8889/udp : ICE media (UDP)       -> WAJIB bisa dijangkau browser
+#   - 127.0.0.1:9997 : Control API     -> HANYA loopback, untuk debug
+#   - 127.0.0.1:8888 : HLS             -> HANYA loopback, untuk debug
+# Tidak dipublish: 8554 (RTSP), 8889/tcp (HTTP/WHEP signaling) - hanya internal
+# (app mem-proxy WHEP lewat network Docker; browser hanya butuh UDP 8889).
+# API MediaMTX TIDAK boleh di-proxy Caddy / diekspos ke publik.
+#
+# WebRTC/ICE di Docker:
+#   Browser tidak bisa memakai IP container (172.x) sebagai kandidat ICE. Isi
+#   host/IP yang bisa dijangkau browser lewat env MTX_WEBRTCADDITIONALHOSTS
+#   (di compose: MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS di .env), mis:
+#     Docker Desktop Windows : IP LAN mesin, mis. 192.168.1.50
+#                              (atau 127.0.0.1 untuk browser di PC yang sama)
+#     VPS Linux              : IP publik server atau domain
+# =============================================================================
+
+# ---- Logging ----
+logLevel: info
+logDestinations: [stdout]
+logStructured: false
+
+# ---- Control API ----
+api: yes
+apiAddress: :9997
+
+metrics: no
+pprof: no
+playback: no
+ui: no
+
+# ---- RTSP server (internal container network saja) ----
+rtsp: yes
+rtspAddress: :8554
+# Di Docker, transport UDP RTSP bermasalah dengan NAT port mapping.
+rtspTransports: [tcp]
+
+# ---- Protokol lain yang tidak dipakai ----
+rtmp: no
+srt: no
+moq: no
+
+# ---- HLS / LL-HLS ----
+hls: yes
+hlsAddress: :8888
+# LL-HLS (lowLatency) untuk latensi rendah lewat partial segments. Playlist
+# tetap memuat segmen penuh sehingga klien HLS biasa tetap bisa memutar URL
+# yang sama; fallback ke HLS biasa dilakukan oleh player (bukan endpoint/
+# varian terpisah). H.264 adalah codec paling kompatibel; H.265/HEVC hanya
+# berjalan bila browser/perangkat mendukung HEVC.
+# Rekomendasi di NVR/kamera: GOP 1 detik (keyframe interval = FPS) agar
+# segmen dan partial segment memiliki durasi yang stabil.
+hlsVariant: lowLatency
+hlsPartDuration: 200ms
+hlsSegmentDuration: 1s
+hlsSegmentCount: 7
+hlsSegmentMaxSize: 50M
+# On-demand: HLS muxer mulai saat diminta, berhenti saat tidak ada penonton.
+hlsAlwaysRemux: no
+hlsAllowOrigins: ["*"]
+
+# ---- WebRTC / WHEP ----
+webrtc: yes
+webrtcAddress: :8889
+# UDP/ICE memakai port 8889; hanya 8889/udp yang dipublish ke host.
+# 8889/tcp tetap dipakai internal untuk HTTP/WHEP (di-proxy app), tidak dipublish.
+webrtcLocalUDPAddress: :8889
+# Kandidat host dari interface container (172.x) ikut dikirim sebagai fallback;
+# kandidat yang dipakai browser berasal dari MTX_WEBRTCADDITIONALHOSTS.
+webrtcIPsFromInterfaces: true
+# Diisi lewat env MTX_WEBRTCADDITIONALHOSTS (compose: MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS).
+# Format array via env: host1,host2 (dipisah koma).
+webrtcAdditionalHosts: []
+webrtcAllowOrigins: ["*"]
+
+# ---- Autentikasi internal ----
+# MediaMTX v1.23+ mewajibkan izin eksplisit per aksi. Aturan di bawah:
+#   1) Pembaca anonim (WHEP/HLS) dari mana saja: hanya read/playback.
+#      "publish" sengaja TIDAK diberikan ke user anonim agar tidak ada yang bisa
+#      menyuntikkan stream palsu lewat port WebRTC yang dipublish.
+#   2) Control API (dan metrics) tanpa password HANYA dari IP privat:
+#      loopback + network Docker (172.16.0.0/12) + LAN (10/8, 192.168/16).
+#      Ini yang dipakai container "app" (mis. 172.18.0.x) dan debug dari host
+#      lewat port 127.0.0.1:9997. API tidak pernah dipublish ke 0.0.0.0.
+authMethod: internal
+authInternalUsers:
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: read
+        path:
+      - action: playback
+        path:
+  - user: any
+    pass:
+    ips: ["127.0.0.1/32", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+    permissions:
+      - action: api
+      - action: metrics
+
+# ---- Paths ----
+# Kosong: path kamera (cam_<cameraId>) didaftarkan backend lewat Control API v3
+# (POST /v3/config/paths/add/cam_<id>). Perubahan via API bersifat in-memory;
+# setelah container MediaMTX restart, backend perlu sinkronisasi ulang path.
+paths: {}

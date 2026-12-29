@@ -1,0 +1,53 @@
+# =============================================================================
+# Caddyfile - reverse proxy + TLS otomatis untuk Portal CCTV Publik
+# =============================================================================
+# Hanya meneruskan trafik web ke service "app:3000" (Next.js).
+# MediaMTX TIDAK di-proxy di sini: Control API (9997), HLS (8888), WebRTC
+# signaling (8889), dan RTSP (8554) tidak boleh diekspos lewat Caddy.
+# Browser hanya mengakses app (same-origin); backend yang mem-proxy
+# WHEP/HLS ke MediaMTX di network internal.
+#
+# SITE_ADDRESS (env, diisi di .env / compose):
+#   - Default ":80"  -> HTTP saja (development atau di belakang reverse proxy lain).
+#   - Produksi HTTPS otomatis (Let's Encrypt / ZeroSSL):
+#       1. Arahkan record DNS A/AAAA domain ke IP publik server.
+#       2. Set di .env:  SITE_ADDRESS=cctv.example.go.id
+#                        ACME_EMAIL=ops@example.go.id   (opsional)
+#       3. Buka port 80 dan 443 (TCP; 443/UDP opsional untuk HTTP/3).
+#       4. docker compose --profile edge up -d
+#     Caddy otomatis mengambil & memperpanjang sertifikat TLS. Sertifikat
+#     disimpan di volume caddy_data sehingga tidak hilang saat restart.
+#   - Ingin HTTP + HTTPS sekaligus? Tulis dua blok site atau arahkan
+#     SITE_ADDRESS ke domain (Caddy otomatis redirect HTTP -> HTTPS).
+#
+# Validasi lokal:
+#   caddy validate --config infra/caddy/Caddyfile --adapter caddyfile
+# =============================================================================
+{
+	# Email global untuk notifikasi ACME (opsional, uncomment & isi bila perlu):
+	# email {$ACME_EMAIL}
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Header keamanan dasar (melengkapi header dari next.config.mjs).
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+		-Server
+	}
+
+	reverse_proxy app:3000 {
+		# Teruskan IP klien asli (rate limit / audit log di backend).
+		header_up X-Real-IP {remote_host}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

@@ -1,0 +1,35 @@
+# Dependency & build output (dibangun ulang di dalam image)
+node_modules
+.next
+out
+dist
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# Rahasia & konfigurasi lokal - JANGAN pernah masuk build context/image
+.env
+.env.*
+!.env.example
+
+# Data runtime
+snapshots
+.tools
+*.log
+
+# Tidak dibutuhkan untuk build image
+.git
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose*.yml
+docs
+infra
+tests
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+scripts/setup.ps1
+README.md
+Thumbs.db
+.DS_Store
