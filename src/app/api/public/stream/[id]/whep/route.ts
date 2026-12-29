@@ -103,7 +103,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       "Cache-Control": "no-store",
     });
     if (session) {
-      headers.set("Location", buildWhepProxyLocation(camera.id, session));
+      headers.set("Location", buildWhepProxyLocation(params.id, session));
     } else {
       console.warn(`[stream] WHEP upstream tanpa session id valid kamera ${camera.id}`);
     }

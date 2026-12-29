@@ -18,6 +18,7 @@ const CATEGORY_OPTIONS = [
 ] as const;
 
 interface CameraFormState {
+  slug: string;
   name: string;
   description: string;
   nvrId: string;
@@ -36,6 +37,7 @@ type FieldErrors = Partial<Record<keyof CameraFormState, string>>;
 
 function emptyForm(): CameraFormState {
   return {
+    slug: "",
     name: "",
     description: "",
     nvrId: "",
@@ -53,6 +55,11 @@ function emptyForm(): CameraFormState {
 
 function validateForm(form: CameraFormState): FieldErrors {
   const errors: FieldErrors = {};
+
+  const slug = form.slug.trim();
+  if (slug && !/^[a-z0-9][a-z0-9-]{1,48}$/.test(slug)) {
+    errors.slug = "Slug URL hanya boleh huruf kecil, angka, dan tanda hubung (2–49 karakter).";
+  }
 
   const name = form.name.trim();
   if (!name) errors.name = "Nama kamera wajib diisi.";
@@ -151,6 +158,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
       if (cameraResult.status === "fulfilled" && cameraResult.value) {
         const camera = cameraResult.value;
         setForm({
+          slug: camera.slug ?? "",
           name: camera.name ?? "",
           description: camera.description ?? "",
           nvrId: camera.nvrId ?? "",
@@ -217,6 +225,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
     const sortOrderText = form.sortOrder.trim();
 
     const payload: CameraInput = {
+      slug: form.slug.trim() || null,
       name: form.name.trim(),
       description: form.description.trim() ? form.description.trim() : null,
       nvrId: form.nvrId,
@@ -250,7 +259,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
       setSubmitting(false);
       if (err instanceof ApiClientError && err.status === 409) {
         setFormError(
-          `Konflik: ${err.message || "Kombinasi NVR dan channel sudah dipakai kamera lain."} Periksa kembali NVR dan nomor channel.`,
+          `Konflik: ${err.message || "Kombinasi NVR dan channel sudah dipakai kamera lain."}`,
         );
       } else {
         setFormError(errorMessage(err));
@@ -356,6 +365,37 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
                 {fieldErrors.name}
               </p>
             ) : null}
+          </div>
+
+          <div className="sm:col-span-2">
+            <label htmlFor="camera-slug" className="label-base">
+              Slug URL (opsional)
+            </label>
+            <input
+              id="camera-slug"
+              name="slug"
+              type="text"
+              value={form.slug}
+              onChange={(event) => updateField("slug", event.target.value)}
+              placeholder="mis. s4-pasar-sayur"
+              maxLength={49}
+              autoComplete="off"
+              spellCheck={false}
+              disabled={submitting}
+              aria-invalid={Boolean(fieldErrors.slug)}
+              aria-describedby={fieldErrors.slug ? "camera-slug-error" : "camera-slug-help"}
+              className={cn(inputClass(fieldErrors.slug), "font-mono text-xs")}
+            />
+            {fieldErrors.slug ? (
+              <p id="camera-slug-error" className="mt-1.5 text-xs text-red-400">
+                {fieldErrors.slug}
+              </p>
+            ) : (
+              <p id="camera-slug-help" className="mt-1.5 text-xs text-slate-500">
+                Huruf kecil, angka, dan tanda hubung (mis. <code className="font-mono">s4-pasar-sayur</code>).
+                Kosongkan untuk memakai ID kamera saja.
+              </p>
+            )}
           </div>
 
           <div className="sm:col-span-2">

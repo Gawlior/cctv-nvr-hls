@@ -105,6 +105,7 @@ export function buildRtspFromNvr(
 export function toCameraPublic(camera: Camera, snapshot: PathSnapshot): CameraPublic {
   return {
     id: camera.id,
+    slug: camera.slug,
     name: camera.name,
     description: camera.description,
     latitude: camera.latitude,

@@ -19,6 +19,7 @@ function makeCamera(overrides: Partial<Camera> = {}): Camera {
   const now = new Date("2026-01-02T03:04:05.000Z");
   return {
     id: "cam_1",
+    slug: "kamera-uji",
     name: "Kamera Uji",
     description: null,
     nvrId: "nvr_1",

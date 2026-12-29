@@ -28,6 +28,7 @@ Yang ditambahkan:
 - Method `resolve_stream_url($domain, $dir)`:
   - kalau `url_directory` sudah berupa URL lengkap `http://` atau `https://`, dipakai langsung;
   - kalau relatif, digabung menjadi `nm_domain + '/' + url_directory`;
+  - backslash `\` pada `url_directory` dinormalkan menjadi `/` (data DB lama id 30 berisi `\stream19\file.m3u8`);
   - hasil yang bukan `http(s)://` (misalnya `file:///`, path Windows `C:\...`, atau kosong) dianggap tidak valid dan mengembalikan string kosong.
 - Semua perulangan yang membentuk URL (`index()` dan dua method lain) memakai method itu, lalu melewati kamera yang URL-nya kosong (`if ($url === '') { continue; }`).
 
@@ -53,6 +54,20 @@ Yang diubah pada `startCctvStream(url)`:
 Perilaku sekarang: kamera dibuka → status "Menghubungkan..." → segmen pertama
 masuk → status live. Kalau browser tidak mendukung hls.js tetapi mendukung HLS
 native (Safari), URL diputar langsung oleh browser.
+
+### 2.3 Status kamera realtime (online/offline) di `index_live_v2.php`
+
+- Endpoint: `GET <origin-portal>/api/public/streams/status` (CORS aktif). Origin diambil dari URL stream masing-masing kamera (`new URL(url).origin`), tidak di-hardcode. `cameraId` diambil dari pola URL `.../api/public/stream/<cameraId>/hls`.
+- Respons: `{ ts: number|null, stale: boolean, items: { "<cameraId>": "online"|"offline"|"unknown" } }`.
+- Polling tiap **5000 ms**, dijeda saat tab tidak aktif (`document.hidden`), `fetch` dibatalkan otomatis setelah **4000 ms** (`AbortController`).
+- Jika fetch gagal / rate-limit / timeout: status terakhir dipertahankan (tidak semua jadi offline). Sebelum data pertama ada, status = `unknown`.
+- Warna status: **hijau** = online, **merah** = offline, **abu-abu** = unknown. Kelas CSS: `cam-status-online`, `cam-status-offline`, `cam-status-unknown`.
+- Ditampilkan di:
+  - daftar kamera: titik `.cam-dot` di pojok ikon `.point-icon`;
+  - marker peta: titik `.marker-status-dot` di marker + gambar diredupkan bila offline (marker aktif tetap utuh);
+  - header modal kamera: badge `.cam-status-badge` ("Kamera Online / Offline / Unknown").
+- Kode polling ada di `../docs/php-integration/snippets/index_live_v2.statusPolling.js`.
+- **Catatan:** fitur ini butuh backend portal (`/api/public/streams/status`) berjalan dan origin frontend ada di `CORS_ALLOWED_ORIGINS`. Tanpa itu semua kamera tetap `unknown` (abu-abu), pemutar video tidak terpengaruh.
 
 ## 3. Cara stream bekerja
 

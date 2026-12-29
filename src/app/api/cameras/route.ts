@@ -41,6 +41,7 @@ export async function GET(req: NextRequest) {
     if (q) {
       where.OR = [
         { name: { contains: q } },
+        { slug: { contains: q } },
         { description: { contains: q } },
         { category: { contains: q } },
       ];
@@ -74,6 +75,14 @@ export async function POST(req: NextRequest) {
       throw new ApiError("NVR tidak ditemukan", 404, "NOT_FOUND");
     }
 
+    const slug = input.slug ?? null;
+    if (slug) {
+      const taken = await prisma.camera.findUnique({ where: { slug }, select: { id: true } });
+      if (taken) {
+        throw new ApiError("Slug URL sudah digunakan kamera lain", 409, "CONFLICT");
+      }
+    }
+
     const streamType = normalizeStreamType(input.streamType);
     const overrideRtsp = typeof input.rtspUrl === "string" ? input.rtspUrl.trim() : "";
     // Jika override diisi, pakai apa adanya; selain itu bangun dari kredensial NVR.
@@ -84,6 +93,7 @@ export async function POST(req: NextRequest) {
     try {
       camera = await prisma.camera.create({
         data: {
+          slug,
           name: input.name,
           description: input.description ?? null,
           nvrId: input.nvrId,
@@ -101,8 +111,11 @@ export async function POST(req: NextRequest) {
       });
     } catch (error) {
       if (isPrismaErrorCode(error, "P2002")) {
+        const target = String((error as { meta?: { target?: unknown } }).meta?.target ?? "");
         throw new ApiError(
-          "Kombinasi NVR dan channel sudah digunakan kamera lain",
+          target.includes("slug")
+            ? "Slug URL sudah digunakan kamera lain"
+            : "Kombinasi NVR dan channel sudah digunakan kamera lain",
           409,
           "CONFLICT",
         );

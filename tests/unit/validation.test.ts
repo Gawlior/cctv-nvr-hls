@@ -104,3 +104,21 @@ describe("validation schemas", () => {
     expect(auditQuerySchema.parse({}).pageSize).toBe(20);
   });
 });
+
+describe("camera slug validation", () => {
+  const base = { name: "Kamera Uji", nvrId: "nvr_1", channel: 1 };
+
+  it("accepts lowercase slug format and trims empty to null", () => {
+    expect(cameraInputSchema.parse({ ...base, slug: "s4-pasar-sayur" }).slug).toBe(
+      "s4-pasar-sayur",
+    );
+    expect(cameraInputSchema.parse({ ...base, slug: "  " }).slug).toBeNull();
+    expect(cameraInputSchema.parse(base).slug).toBeUndefined();
+  });
+
+  it("rejects invalid slug format", () => {
+    for (const slug of ["S4-Pasar", "a", "-abc", "abc_", "ab cd", "a".repeat(50)]) {
+      expect(cameraInputSchema.safeParse({ ...base, slug }).success).toBe(false);
+    }
+  });
+});

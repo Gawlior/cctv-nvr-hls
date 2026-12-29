@@ -40,7 +40,20 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password wajib diisi"),
 });
 
+const cameraSlugSchema = z.preprocess(
+  (value) => (typeof value === "string" ? (value.trim() === "" ? null : value.trim()) : value),
+  z
+    .string()
+    .regex(
+      /^[a-z0-9][a-z0-9-]{1,48}$/,
+      "Slug URL hanya boleh huruf kecil, angka, dan tanda hubung (2–49 karakter)",
+    )
+    .nullable()
+    .optional(),
+);
+
 export const cameraInputSchema = z.object({
+  slug: cameraSlugSchema,
   name: z.string().trim().min(2, "Nama minimal 2 karakter").max(120),
   description: z.string().trim().max(2000).optional().nullable(),
   nvrId: z.string().min(1, "NVR wajib dipilih"),

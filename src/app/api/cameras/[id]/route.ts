@@ -89,7 +89,18 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       encryptedRtsp = encryptSecret(plaintextRtsp);
     }
 
+    if (input.slug !== undefined && input.slug !== null && input.slug !== existing.slug) {
+      const taken = await prisma.camera.findUnique({
+        where: { slug: input.slug },
+        select: { id: true },
+      });
+      if (taken && taken.id !== existing.id) {
+        throw new ApiError("Slug URL sudah digunakan kamera lain", 409, "CONFLICT");
+      }
+    }
+
     const data: Prisma.CameraUncheckedUpdateInput = {};
+    if (input.slug !== undefined) data.slug = input.slug;
     if (input.name !== undefined) data.name = input.name;
     if (input.description !== undefined) data.description = input.description;
     if (input.nvrId !== undefined) data.nvrId = input.nvrId;
@@ -112,8 +123,11 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       });
     } catch (error) {
       if (isPrismaErrorCode(error, "P2002")) {
+        const target = String((error as { meta?: { target?: unknown } }).meta?.target ?? "");
         throw new ApiError(
-          "Kombinasi NVR dan channel sudah digunakan kamera lain",
+          target.includes("slug")
+            ? "Slug URL sudah digunakan kamera lain"
+            : "Kombinasi NVR dan channel sudah digunakan kamera lain",
           409,
           "CONFLICT",
         );

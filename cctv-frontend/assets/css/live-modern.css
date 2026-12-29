@@ -1894,3 +1894,93 @@ input:focus-visible {
         animation: none !important;
     }
 }
+
+/* =====================================================================
+   Realtime Camera Status (online / offline / unknown)
+   ===================================================================== */
+.cam-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #94a3b8;
+    flex-shrink: 0;
+}
+
+.cam-dot.cam-status-online { background: #10b981; }
+.cam-dot.cam-status-offline { background: #ef4444; }
+.cam-dot.cam-status-unknown { background: #94a3b8; }
+
+/* (a) Daftar kamera: titik status menempel di pojok ikon */
+.point-card .point-icon {
+    position: relative;
+}
+
+.point-card .point-icon .cam-dot {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 13px;
+    height: 13px;
+    border: 2px solid var(--surface-solid);
+}
+
+/* (b) Marker peta: titik status + redup bila offline */
+.marker-pin .marker-status-dot {
+    position: absolute;
+    right: 1px;
+    bottom: 3px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    background: #94a3b8;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+    pointer-events: none;
+}
+
+.marker-pin.cam-status-online .marker-status-dot { background: #10b981; }
+.marker-pin.cam-status-offline .marker-status-dot { background: #ef4444; }
+.marker-pin.cam-status-unknown .marker-status-dot { background: #94a3b8; }
+
+.marker-pin.cam-status-offline img {
+    opacity: 0.5;
+    filter: grayscale(0.7) drop-shadow(0 3px 6px rgba(15, 23, 42, 0.25));
+}
+
+/* (c) Header modal kamera: badge "Kamera Online/Offline/Unknown" */
+.cam-status-badge {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: var(--radius-full);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    background: rgba(148, 163, 184, 0.18);
+    color: var(--text-muted);
+}
+
+.cam-status-badge .cam-dot {
+    width: 7px;
+    height: 7px;
+    background: currentColor;
+}
+
+.cam-status-badge.cam-status-online {
+    background: var(--live-soft);
+    color: var(--live-text);
+}
+
+.cam-status-badge.cam-status-offline {
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+.cam-status-badge.cam-status-unknown {
+    background: rgba(148, 163, 184, 0.18);
+    color: var(--text-muted);
+}

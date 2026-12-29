@@ -62,7 +62,7 @@ export default function AdminCamerasPage() {
     const query = search.trim().toLowerCase();
     return cameras.filter((camera) => {
       if (query) {
-        const haystack = `${camera.name} ${camera.nvrName ?? ""} ${camera.description ?? ""}`.toLowerCase();
+        const haystack = `${camera.name} ${camera.slug ?? ""} ${camera.nvrName ?? ""} ${camera.description ?? ""}`.toLowerCase();
         if (!haystack.includes(query)) return false;
       }
       if (publicFilter === "public" && !camera.isPublic) return false;
@@ -297,6 +297,11 @@ export default function AdminCamerasPage() {
                         <span className="font-medium text-slate-100">{camera.name}</span>
                         {!camera.isActive ? <ActiveBadge isActive={false} /> : null}
                       </div>
+                      {camera.slug ? (
+                        <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                          /cameras/{camera.slug}
+                        </p>
+                      ) : null}
                       {camera.description ? (
                         <p className="mt-0.5 line-clamp-2 max-w-xs text-xs text-slate-400">
                           {camera.description}
@@ -327,7 +332,7 @@ export default function AdminCamerasPage() {
                         </Link>
                         {camera.isPublic ? (
                           <Link
-                            href={`/cameras/${camera.id}`}
+                            href={`/cameras/${camera.slug ?? camera.id}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="btn-secondary px-2.5 py-1.5 text-xs"

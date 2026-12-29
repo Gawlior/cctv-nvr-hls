@@ -257,6 +257,7 @@ class Display extends CI_Controller
     {
         $domain = trim((string) $domain);
         $dir = trim((string) $dir);
+        $dir = str_replace('\\', '/', $dir); // data DB lama bisa berisi backslash (mis. \stream19\file.m3u8)
 
         if (preg_match('~^https?://~i', $dir)) {
             $url = $dir;

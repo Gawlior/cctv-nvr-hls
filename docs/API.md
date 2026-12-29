@@ -12,6 +12,7 @@ dikembalikan di body login (`data.token`) agar mudah diuji.
 | Method | Endpoint | Deskripsi |
 |---|---|---|
 | GET | `/api/health` | Health check aplikasi + status koneksi DB ringan |
+| GET | `/api/public/streams/status` | Status online/offline kamera publik aktif (prober RTSP worker) -> `{ ts, stale, items }` |
 | GET | `/api/public/cameras` | List kamera publik aktif. Query: `category`, `q`, `status` (`online`\|`offline`\|`all`), `page`, `pageSize`. Response: `{ items, total, page, pageSize }` atau array? -> `Paginated<CameraPublic>` |
 | GET | `/api/public/cameras/:id` | Detail kamera publik + `stream: { whepUrl, hlsUrl, path }` |
 | GET | `/api/public/cameras/:id/thumbnail` | JPEG thumbnail (cache 30–60 dtk). 404 jika belum ada |
@@ -30,6 +31,40 @@ Catatan stream:
 - Playlist master/turunan di-rewrite ke path proxy, termasuk atribut `URI="..."` pada `#EXT-X-MAP`, `#EXT-X-MEDIA`, `#EXT-X-KEY`, `#EXT-X-PART`, `#EXT-X-PRELOAD-HINT`, `#EXT-X-RENDITION-REPORT`, dll. Query pada URI relatif dipertahankan.
 - Player memakai `stream.whepUrl` dan `stream.hlsUrl` dari detail kamera.
 - Mode pemutaran otomatis: hostname lokal/LAN → WebRTC dulu → fallback HLS fMP4; hostname publik/Cloudflare Tunnel → HLS fMP4 langsung (tanpa WebRTC) karena UDP tidak lewat tunnel. LL-HLS sudah dinonaktifkan.
+
+### Status kamera realtime
+
+`GET /api/public/streams/status` mengembalikan status kamera publik aktif hasil prober RTSP
+langsung dari backend (bukan status MediaMTX; `sourceOnDemand` membuat path idle tidak ready).
+Worker mengecek kamera berurutan (timeout ~3 dtk per kamera, jeda kecil, siklus ~18 dtk) sehingga
+request tidak menunggu proses probe.
+
+Respons sukses (`200`, envelope `{ "data": ... }`):
+
+```json
+{
+  "data": {
+    "ts": 1767000000000,
+    "stale": false,
+    "items": {
+      "clx123cameraid": "online",
+      "clx456cameraid": "offline"
+    }
+  }
+}
+```
+
+- `ts`: epoch milidetik siklus probe terakhir yang selesai; `null` bila belum pernah selesai.
+- `stale`: `true` bila `ts` null atau lebih dari 45 detik sejak siklus terakhir selesai.
+- `items`: map `cameraId -> "online" | "offline" | "unknown"`, hanya kamera `isActive && isPublic`.
+  - `online`: DESCRIBE RTSP berhasil (200 OK, termasuk Digest/Basic auth).
+  - `offline`: gagal koneksi/timeout/auth/path; detail error tidak diekspos di respons publik.
+  - `unknown`: kamera belum selesai dicek (worker baru mulai/belum ada siklus) atau belum ada di map.
+- Rate limit: 600 request / 60 detik per IP; header `X-RateLimit-Limit`, `X-RateLimit-Remaining`,
+  `X-RateLimit-Reset`, `Cache-Control: no-store`; `429 RATE_LIMITED` + `Retry-After` bila lewat.
+- CORS: mengikuti middleware `/api/public/*` (allowlist `CORS_ALLOWED_ORIGINS`).
+- Polling disarankan tiap 5 detik dari frontend PHP. Kamera dengan status `unknown`/tidak ada di
+  `items` perlakukan sebagai belum diketahui (jangan dianggap offline).
 
 ### CORS (lintas-origin)
 

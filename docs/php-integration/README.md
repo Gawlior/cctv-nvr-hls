@@ -9,11 +9,13 @@ Isi folder ini:
 | File | Isi |
 |---|---|
 | `README.md` | Analisis, temuan, mapping, opsi integrasi, langkah penerapan, checklist |
-| `mapping-kamera.csv` | Template mapping 23 kamera (20 dari `dev.db` + 3 slot kosong) |
+| `mapping-kamera.csv` | Mapping dari dump `u936013138_cctv.sql`: 34 kamera cabang 1 (18 cocok, 12 TODO, 4 nonaktif) |
 | `snippets/index_live_v2.startCctvStream.js` | Pengganti fungsi `startCctvStream()` untuk view publik |
 | `snippets/index_leaflet.showCCTV.js` | Pengganti blok `setTimeout` di `showCCTV()` untuk view Leaflet lama |
+| `snippets/index_live_v2.statusPolling.js` | Polling status kamera realtime (`/api/public/streams/status`) untuk `index_live_v2.php` |
 | `sql/diagnose-url.sql` | Query read-only untuk membuktikan sumber `file:///` di DB lama |
 | `sql/fix-option-a-template.sql` | Template SQL Opsi A (wajib backup + uji staging) |
+| `sql/update-portal-2026-12.sql` | SQL final untuk 18 kamera cocok (domain id 1 + slug portal); backup dulu |
 
 ---
 
@@ -175,11 +177,11 @@ Template lengkap: `mapping-kamera.csv` (20 baris terisi + 3 baris slot kosong). 
 | 20 | `cmy8esmg10040vcto442zeopc` | S4 Polsek Takeran | 28 | `.../cmy8esmg10040vcto442zeopc/hls` |
 | 21-23 | _(kosong)_ | _(ambil dari API produksi)_ | | |
 
-Yang masih dibutuhkan untuk finalisasi mapping:
+Status mapping dari dump `u936013138_cctv.sql` (2026-12-29):
 
-1. Dump/query `SELECT id_cctv, id_cabang, nm_cctv, url_directory, latitude, longitude, stts, id_group FROM cctv ORDER BY id_cctv;` dari DB lama (tanpa `url_rtsp`).
-2. Daftar final 23 kamera dari API produksi (untuk 3 kamera yang belum ada di `dev.db`), termasuk `latitude`/`longitude` — di `dev.db` lokal koordinat kosong.
-3. Nama grup lama (`group.nm`, `id_group`, `sort`) bila filter wilayah ingin dipertahankan.
+- Cabang 1: 34 kamera → **18 cocok** dipetakan ke slug portal (`sql/update-portal-2026-12.sql`), **12 aktif belum cocok** (id 7, 8, 13, 16, 17, 19, 20, 21, 22, 23, 26, 41), **4 nonaktif** dibiarkan.
+- Portal lokal baru punya 20 kamera; 12 kamera lama belum ada di portal (atau ambigu: id 41 `S3_Maospati` vs portal `s3-maospati-barat` & `s3-maospati-timur`).
+- Kamera yang belum dipetakan tetap memakai URL lama `server1..4.saranganvision.my.id/streamN/file.m3u8` sampai diputuskan: tambah ke portal + channel NVR, atau `stts=0`.
 
 ---
 
@@ -188,7 +190,7 @@ Yang masih dibutuhkan untuk finalisasi mapping:
 ### 4.1 Prinsip
 
 - URL stream tidak di-hardcode di view; tetap `domain.nm . cctv.url_directory`.
-- Ganti basis URL lama di DB: `domain.nm = https://cctv.saranganvision.my.id`, `cctv.url_directory = /api/public/stream/<cameraId>/hls` (Opsi A), sehingga concat menghasilkan URL portal baru.
+- Ganti basis URL lama di DB: `domain.nm = https://cctv.saranganvision.my.id`, `cctv.url_directory = /api/public/stream/<slug-atau-cameraId>/hls` (Opsi A), sehingga concat menghasilkan URL portal baru. Slug kamera bisa diatur di admin (mis. `s4-pasar-sayur`); URL berbasis `cameraId` lama tetap diterima.
 - Portal sudah menyiapkan CORS (`src/lib/cors.ts`, `src/middleware.ts`, `.env.example` `CORS_ALLOWED_ORIGINS="https://cctv.saranganvision.com"`) dan meneruskan query HLS (`session`, `_HLS_msn`, `_HLS_part`, `_HLS_skip`) di route HLS. Pastikan `.env` produksi berisi origin persis `https://cctv.saranganvision.com` lalu restart/redeploy.
 - HLS lintas-origin memakai `Origin: https://cctv.saranganvision.com`; preflight `OPTIONS` dijawab middleware. Jangan pakai wildcard `*`.
 
@@ -216,6 +218,16 @@ Catatan anti-loop: `attachHls` tidak melakukan retry otomatis; fatal error langs
 
 Verifikasi cepat setelah tempel: buka `/cctv`, klik kamera, cek Network: playlist `/api/public/stream/<id>/hls` -> segmen; tidak ada request `file:///`; saat kamera offline muncul overlay error (tidak loop request).
 
+#### Status kamera realtime di `index_live_v2.php`
+
+Ditambahkan juga (lihat `snippets/index_live_v2.statusPolling.js`):
+
+- Endpoint backend: `GET <origin-portal>/api/public/streams/status` (CORS aktif) → `{ ts: number|null, stale: boolean, items: { "<cameraId>": "online"|"offline"|"unknown" } }`. Origin diambil dari URL stream kamera (`new URL(url).origin`), `cameraId` dari segmen `/api/public/stream/<cameraId>/hls`; tidak ada domain yang di-hardcode.
+- Polling tiap 5000 ms, jeda saat `document.hidden`, `AbortController` timeout 4000 ms; fetch gagal/rate-limit mempertahankan status terakhir; sebelum ada data → `unknown`.
+- Indikator: titik di daftar kamera (`.point-icon .cam-dot`), titik di marker peta (`.marker-status-dot`, gambar diredupkan bila offline, marker aktif tidak rusak), dan badge di header modal kamera (`#modalCamStatus`, "Kamera Online/Offline/Unknown").
+- Kelas CSS: `cam-status-online` (hijau), `cam-status-offline` (merah), `cam-status-unknown` (abu-abu) di `cctv-frontend/assets/css/live-modern.css`.
+- Tanpa backend `/api/public/streams/status`, indikator tetap `unknown` (abu-abu); pemutar HLS tidak terpengaruh. Logika `startCctvStream`/`attachHls` tidak diubah.
+
 ### 4.3 `display/index_leaflet.php` (lama, tidak di-load controller)
 
 Lokasi asli: `showCCTV()` blok `setTimeout(...)` baris ~410-437. Masalah: `fragLoadingTimeOut: 10000`, `fragLoadingMaxRetry: 0`, tanpa `manifestLoadingTimeOut`, tanpa fallback, tanpa `lowLatencyMode`. Ganti dengan `snippets/index_leaflet.showCCTV.js`:
@@ -239,6 +251,7 @@ Bila view ini tidak dipakai, patch tetap aman (tidak mengubah PHP). `index_leafl
 
 `Display::resolve_stream_url($domain, $dir)` di `cctv-frontend/application/controllers/Display.php` sekarang:
 - menerima `url_directory` berupa URL absolut `http(s)://...` dan memakainya langsung;
+- menormalkan backslash `\` menjadi `/` pada `url_directory` (data DB lama id 30: `\stream19\file.m3u8`);
 - jika relatif, menggabungkan `nm_domain + '/' + url_directory`;
 - menolak `file:///`/path lokal dan mengembalikan string kosong; kamera dengan URL kosong dilewati (`continue`).
 
@@ -255,8 +268,8 @@ Langkah:
 1. Backup DB lama (`mysqldump` penuh) / snapshot hosting.
 2. Jalankan `sql/diagnose-url.sql`; catat baris `domain` dan `cctv` yang kotor.
 3. Siapkan `domain` baru: `id_cabang=1`, `nm='https://cctv.saranganvision.my.id'`, `stts=1`. Matikan/nonaktifkan domain lama yang kotor (jangan hapus sebelum yakin tidak dipakai cabang lain).
-4. Isi mapping `legacy id_cctv -> cameraId portal` di `mapping-kamera.csv` (cocokkan nama/lokasi; 23 baris).
-5. Terapkan `sql/fix-option-a-template.sql` di staging dulu: `UPDATE cctv SET id_domain=@dom, url_directory='/api/public/stream/<id>/hls'` per kamera terpetakan. `stts`, `latitude`, `longitude`, `nm_cctv`, `url_rtsp` tidak diubah.
+4. Mapping `legacy id_cctv -> slug portal` sudah diisi di `mapping-kamera.csv` untuk 18 kamera cocok; 12 kamera lain masih TODO.
+5. Terapkan `sql/update-portal-2026-12.sql` di hosting (setelah backup): `domain` id 1 → `https://cctv.saranganvision.my.id`, `UPDATE cctv SET id_domain=1, url_directory='/api/public/stream/<slug>/hls'` untuk 18 kamera. `stts`, `latitude`, `longitude`, `nm_cctv`, `url_rtsp` tidak diubah.
 6. Pastikan tidak ada kamera aktif yang URL-nya bukan `https://...` (query verifikasi di file SQL).
 7. Patch `index_live_v2.php` (dan opsional `index_leaflet.php`) dengan snippet.
 8. Pastikan CORS portal aktif (`CORS_ALLOWED_ORIGINS` berisi origin persis) dan endpoint HLS berfungsi.

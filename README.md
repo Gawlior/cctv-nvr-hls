@@ -95,8 +95,9 @@ Variabel penting (lihat `.env.example`):
 
 | Endpoint | Fungsi |
 |---|---|
-| `GET /api/public/stream/<cameraId>/hls` | Master HLS fMP4 (playlist turunan/segmen lewat proxy) |
-| `POST/DELETE /api/public/stream/<cameraId>/whep` | Proxy WebRTC WHEP (untuk LAN dengan UDP 8889) |
+| `GET /api/public/stream/<id-atau-slug>/hls` | Master HLS fMP4 (playlist turunan/segmen lewat proxy); slug bisa diatur di admin |
+| `POST/DELETE /api/public/stream/<id-atau-slug>/whep` | Proxy WebRTC WHEP (untuk LAN dengan UDP 8889) |
+| `GET /api/public/streams/status` | Status online/offline realtime kamera publik (worker prober RTSP 18 dtk; rate limit 600/menit) |
 | `GET /api/public/cameras` | Daftar kamera publik |
 | `GET /api/public/cameras/<id>` | Detail + `stream.whepUrl` & `stream.hlsUrl` |
 | `GET /api/public/cameras/<id>/thumbnail` | Thumbnail JPEG (jika snapshotter berjalan) |

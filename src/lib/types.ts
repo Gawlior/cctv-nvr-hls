@@ -14,6 +14,7 @@ export interface SessionUser {
 
 export interface CameraPublic {
   id: string;
+  slug: string | null;
   name: string;
   description: string | null;
   latitude: number | null;
@@ -52,6 +53,7 @@ export interface CameraAdmin extends CameraPublic {
 }
 
 export interface CameraInput {
+  slug?: string | null;
   name: string;
   description?: string | null;
   nvrId: string;

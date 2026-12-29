@@ -121,7 +121,7 @@ export async function GET(
       if (text.length > 2 * 1024 * 1024) {
         return fail("Playlist terlalu besar", 502, "STREAM_UNAVAILABLE");
       }
-      const rewritten = rewritePlaylist(text, camera.id, cameraPath);
+      const rewritten = rewritePlaylist(text, params.id, cameraPath);
       return new NextResponse(rewritten, {
         status: 200,
         headers: {

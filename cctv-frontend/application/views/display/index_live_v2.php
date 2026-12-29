@@ -25,7 +25,7 @@
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 
     <!-- Dedicated Modern Stylesheet (isolated from legacy css-display.css) -->
-    <link href="<?= base_url('assets/css/live-modern.css'); ?>?v=4" rel="stylesheet">
+    <link href="<?= base_url('assets/css/live-modern.css'); ?>?v=5" rel="stylesheet">
 </head>
 <body>
 <?php
@@ -241,6 +241,10 @@
                             <span class="status-dot" aria-hidden="true"></span>
                             <span id="streamStatusText">Menyambung...</span>
                         </span>
+                        <span class="cam-status-badge cam-status-unknown" id="modalCamStatus" title="Status kamera realtime">
+                            <span class="cam-dot" aria-hidden="true"></span>
+                            <span id="modalCamStatusText">Kamera Unknown</span>
+                        </span>
                         <h2 class="modal-title" id="videoModalTitle">Memuat CCTV...</h2>
                     </div>
                     <p class="modal-subtitle" id="videoModalGroup">Wilayah</p>
@@ -394,6 +398,13 @@
     const cctvMarkerMap = new Map();
     const wifiMarkerMap = new Map();
 
+    // Status kamera realtime (dari GET <origin-portal>/api/public/streams/status)
+    // key: cameraId, value: 'online' | 'offline' | 'unknown'
+    const cameraStatusMap = new Map();
+    const STATUS_POLL_INTERVAL_MS = 5000;
+    const STATUS_FETCH_TIMEOUT_MS = 4000;
+    let statusPollInFlight = false;
+
     // DOM References
     const appEl = document.getElementById('liveApp');
     const sidebarEl = document.getElementById('sidebarPanel');
@@ -432,6 +443,8 @@
     const videoOverlayRetryBtn = document.getElementById('videoOverlayRetryBtn');
     const streamStatus = document.getElementById('streamStatus');
     const streamStatusText = document.getElementById('streamStatusText');
+    const modalCamStatus = document.getElementById('modalCamStatus');
+    const modalCamStatusText = document.getElementById('modalCamStatusText');
     const videoCloseBtn = document.getElementById('videoCloseBtn');
     const videoReloadBtn = document.getElementById('videoReloadBtn');
     const videoTheaterBtn = document.getElementById('videoTheaterBtn');
@@ -531,12 +544,15 @@
     }
 
     // Custom Marker Icons
-    function createPinIcon(type, isActive) {
+    function createPinIcon(type, isActive, status) {
         const src = type === 'wifi' ? ASSET_ICON_WIFI : ASSET_ICON_CCTV;
-        const cls = 'marker-pin' + (type === 'wifi' ? ' wifi-pin' : '') + (isActive ? ' is-active' : '');
+        const isCctv = type !== 'wifi';
+        const st = isCctv ? (status || 'unknown') : '';
+        const cls = 'marker-pin' + (type === 'wifi' ? ' wifi-pin' : '') + (isActive ? ' is-active' : '') + (isCctv ? ' cam-status-' + st : '');
+        const dot = isCctv ? '<span class="marker-status-dot" aria-hidden="true"></span>' : '';
         return L.divIcon({
             className: 'marker-pin-wrap',
-            html: '<div class="' + cls + '"><img src="' + src + '" alt=""></div>',
+            html: '<div class="' + cls + '">' + dot + '<img src="' + src + '" alt=""></div>',
             iconSize: [38, 46],
             iconAnchor: [19, 40]
         });
@@ -544,8 +560,12 @@
 
     function updateMarkerStates() {
         cctvMarkerMap.forEach((marker, id) => {
-            marker.setIcon(createPinIcon('cctv', Boolean(activeCctv && activeCctv.id === id)));
-            marker.setZIndexOffset(activeCctv && activeCctv.id === id ? 600 : 0);
+            const item = CCTV_DATA.find(c => c.id === id);
+            const st = item ? cameraStatusOf(item) : 'unknown';
+            const isActive = Boolean(activeCctv && activeCctv.id === id);
+            marker.options.title = (item ? item.name : 'CCTV') + ' — Kamera ' + statusLabel(st);
+            marker.setIcon(createPinIcon('cctv', isActive, st));
+            marker.setZIndexOffset(isActive ? 600 : 0);
         });
         wifiMarkerMap.forEach((marker, id) => {
             marker.setIcon(createPinIcon('wifi', Boolean(activeWifi && activeWifi.id === id)));
@@ -700,9 +720,13 @@
 
             pointListEl.innerHTML = filtered.map(item => {
                 const isActive = activeCctv && activeCctv.id === item.id;
+                const camSt = cameraStatusOf(item);
                 return (
                     '<button type="button" class="point-card' + (isActive ? ' is-active' : '') + '" data-type="cctv" data-id="' + escapeHtml(item.id) + '" role="listitem">' +
-                        '<span class="point-icon" aria-hidden="true"><i class="fas fa-video"></i></span>' +
+                        '<span class="point-icon">' +
+                            '<i class="fas fa-video" aria-hidden="true"></i>' +
+                            '<span class="cam-dot cam-status-' + camSt + '" title="Kamera ' + statusLabel(camSt) + '" aria-label="Kamera ' + statusLabel(camSt) + '"></span>' +
+                        '</span>' +
                         '<span class="point-info">' +
                             '<span class="point-name">' + escapeHtml(item.name) + '</span>' +
                             '<span class="point-sub">' + escapeHtml(item.group || item.address || 'Magetan') + '</span>' +
@@ -903,11 +927,102 @@
         hls.attachMedia(videoEl);
     }
 
+    // =================================================================
+    // Status kamera realtime (polling /api/public/streams/status)
+    // =================================================================
+    function cameraIdFromUrl(url) {
+        const m = String(url || '').match(/\/api\/public\/stream\/([^/?#]+)\/hls(?:[/?#]|$)/);
+        if (!m) return null;
+        try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+    }
+
+    function portalOriginFromUrl(url) {
+        try { return new URL(String(url || '')).origin; } catch (e) { return null; }
+    }
+
+    function cameraStatusOf(item) {
+        const id = cameraIdFromUrl(item && item.url);
+        const st = id ? cameraStatusMap.get(id) : null;
+        return st === 'online' || st === 'offline' ? st : 'unknown';
+    }
+
+    function statusLabel(status) {
+        return status === 'online' ? 'Online' : status === 'offline' ? 'Offline' : 'Unknown';
+    }
+
+    function updateModalCamStatus(item) {
+        const st = cameraStatusOf(item);
+        modalCamStatus.className = 'cam-status-badge cam-status-' + st;
+        modalCamStatusText.textContent = 'Kamera ' + statusLabel(st);
+    }
+
+    function updateCameraStatusUi() {
+        updateMarkerStates();
+        if (activeCctv) updateModalCamStatus(activeCctv);
+    }
+
+    async function pollStreamStatusOnce() {
+        if (document.hidden || statusPollInFlight) return;
+
+        const byOrigin = new Map();
+        CCTV_DATA.forEach(item => {
+            const cid = cameraIdFromUrl(item && item.url);
+            const origin = cid ? portalOriginFromUrl(item.url) : null;
+            if (!cid || !origin) return;
+            if (!byOrigin.has(origin)) byOrigin.set(origin, []);
+            byOrigin.get(origin).push(cid);
+        });
+        if (byOrigin.size === 0) return;
+
+        statusPollInFlight = true;
+        try {
+            await Promise.all(Array.from(byOrigin.keys()).map(async (origin) => {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), STATUS_FETCH_TIMEOUT_MS);
+                try {
+                    const res = await fetch(origin + '/api/public/streams/status', {
+                        method: 'GET',
+                        cache: 'no-store',
+                        signal: ctrl.signal
+                    });
+                    if (!res.ok) return; // rate-limit / error: pertahankan status terakhir
+                    const data = await res.json();
+                    const items = data && data.items;
+                    if (!items || typeof items !== 'object') return;
+                    let changed = false;
+                    Object.keys(items).forEach(cid => {
+                        const val = items[cid] === 'online' || items[cid] === 'offline' ? items[cid] : 'unknown';
+                        if (cameraStatusMap.get(cid) !== val) {
+                            cameraStatusMap.set(cid, val);
+                            changed = true;
+                        }
+                    });
+                    if (changed) updateCameraStatusUi();
+                } catch (e) {
+                    // Jaringan gagal / timeout / abort: jangan ubah status yang sudah ada
+                } finally {
+                    clearTimeout(timer);
+                }
+            }));
+        } finally {
+            statusPollInFlight = false;
+        }
+    }
+
+    function startStatusPolling() {
+        pollStreamStatusOnce();
+        setInterval(pollStreamStatusOnce, STATUS_POLL_INTERVAL_MS);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) pollStreamStatusOnce();
+        });
+    }
+
     function openCctvModal(item, panMap) {
         // Close WiFi modal if open so modals don't stack on top of each other
         if (activeWifi) closeWifiModal();
 
         activeCctv = item;
+        updateModalCamStatus(item);
         videoModalTitle.textContent = item.name;
         videoModalGroup.textContent = item.group ? 'Wilayah: ' + item.group : 'CCTV Publik';
         videoModalAddress.textContent = item.address || (item.lat + ', ' + item.lng);
@@ -1169,6 +1284,7 @@
         renderList();
         bindEvents();
         startClock();
+        startStatusPolling();
     });
 })();
 </script>
