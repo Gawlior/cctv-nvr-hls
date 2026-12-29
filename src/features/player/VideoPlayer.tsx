@@ -116,7 +116,6 @@ export function VideoPlayer({
 
   const [phase, setPhase] = useState<PlayerPhase>("idle");
   const [activeMode, setActiveMode] = useState<"webrtc" | "hls" | null>(null);
-  const [hlsVariant, setHlsVariant] = useState<"ll" | "standard" | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
   const [forcePlay, setForcePlay] = useState(false);
@@ -174,15 +173,12 @@ export function VideoPlayer({
     let nativeHls = false;
     let currentMode: "webrtc" | "hls" | null = null;
     let watchdogId: number | null = null;
-    let hlsVariant: "ll" | "standard" = "ll";
-    let fellBackToStandard = false;
     let hlsGeneration = 0;
-    // Host publik (Cloudflare Tunnel/domain) memakai HLS langsung karena media
-    // WebRTC UDP tidak bisa melewati tunnel; host LAN tetap WebRTC lebih dulu.
-    const playbackMode = resolvePlaybackMode(
-      mode,
-      typeof window !== "undefined" ? window.location.hostname : undefined,
-    );
+    // Host publik (Cloudflare Tunnel/domain) memakai HLS fMP4 langsung karena
+    // media WebRTC UDP tidak bisa melewati tunnel; host LAN tetap WebRTC lebih dulu
+    // lalu fallback ke HLS fMP4.
+    const hostname = typeof window !== "undefined" ? window.location.hostname : undefined;
+    const playbackMode = resolvePlaybackMode(mode, hostname);
 
     video.srcObject = null;
     video.removeAttribute("src");
@@ -206,7 +202,6 @@ export function VideoPlayer({
 
     setPhase("connecting");
     setActiveMode(null);
-    setHlsVariant(null);
     setErrorMessage(null);
 
     function clearWatchdog() {
@@ -226,7 +221,6 @@ export function VideoPlayer({
           if (playbackMode === "auto") void startHls();
           else fail("Waktu koneksi WebRTC habis. Silakan coba lagi.");
         } else if (currentMode === "hls") {
-          if (!nativeHls && hlsVariant === "ll" && fallbackToStandardHls()) return;
           fail("Stream tidak merespons. Silakan coba lagi.");
         }
       }, timeoutMs);
@@ -277,16 +271,6 @@ export function VideoPlayer({
       if (nativeHls) {
         nativeHls = false;
       }
-    }
-
-    // LL-HLS gagal/timeout -> HLS biasa pada URL yang sama, sekali per sesi pemutaran.
-    function fallbackToStandardHls(): boolean {
-      if (cancelled || currentMode !== "hls" || fellBackToStandard) return false;
-      if (nativeHls) return false;
-      fellBackToStandard = true;
-      teardownHls();
-      void startHls("standard");
-      return true;
     }
 
     function teardownWebRtc() {
@@ -430,13 +414,11 @@ export function VideoPlayer({
       }
     }
 
-    async function startHls(variant: "ll" | "standard" = "ll") {
+    async function startHls() {
       if (cancelled) return;
       const gen = ++hlsGeneration;
       currentMode = "hls";
-      hlsVariant = variant;
       setActiveMode("hls");
-      setHlsVariant(variant);
       setPhase("connecting");
       setErrorMessage(null);
       video.srcObject = null;
@@ -457,7 +439,7 @@ export function VideoPlayer({
           let recoveredNetwork = false;
           let recoveredMedia = false;
           const instance = new Hls({
-            lowLatencyMode: variant === "ll",
+            lowLatencyMode: false,
             enableWorker: true,
           });
           hls = instance;
@@ -486,7 +468,6 @@ export function VideoPlayer({
                 // fall through
               }
             }
-            if (variant === "ll" && fallbackToStandardHls()) return;
             fail("Stream HLS gagal diputar. Silakan coba lagi.");
           });
 
@@ -494,10 +475,8 @@ export function VideoPlayer({
           instance.attachMedia(video);
           attemptPlay();
         } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-          // Native HLS (Safari): browser menangani sendiri, tanpa varian konfigurasi.
+          // Native HLS (Safari): browser menangani sendiri.
           nativeHls = true;
-          hlsVariant = "standard";
-          setHlsVariant(null);
           video.src = hlsUrl;
           attemptPlay();
         } else {
@@ -563,14 +542,7 @@ export function VideoPlayer({
     }
   }, []);
 
-  const badgeLabel =
-    activeMode === "webrtc"
-      ? "WebRTC"
-      : activeMode === "hls"
-        ? hlsVariant === "ll"
-          ? "HLS-LL"
-          : "HLS"
-        : null;
+  const badgeLabel = activeMode === "webrtc" ? "WebRTC" : activeMode === "hls" ? "HLS" : null;
   const isPlaying = phase === "playing";
 
   return (
@@ -609,9 +581,7 @@ export function VideoPlayer({
               title={
                 activeMode === "webrtc"
                   ? "Streaming latensi rendah via WebRTC"
-                  : hlsVariant === "ll"
-                    ? "Streaming latensi rendah via LL-HLS"
-                    : "Streaming cadangan via HLS"
+                  : "Streaming cadangan via HLS"
               }
             >
               <span
@@ -642,7 +612,7 @@ export function VideoPlayer({
           </p>
           {activeMode && (
             <p className="text-[11px] uppercase tracking-wider text-slate-400">
-              Mencoba {activeMode === "webrtc" ? "WebRTC" : hlsVariant === "ll" ? "HLS-LL" : "HLS"}
+              Mencoba {activeMode === "webrtc" ? "WebRTC" : "HLS"}
             </p>
           )}
         </div>

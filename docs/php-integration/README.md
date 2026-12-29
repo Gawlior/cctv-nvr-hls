@@ -189,7 +189,7 @@ Yang masih dibutuhkan untuk finalisasi mapping:
 
 - URL stream tidak di-hardcode di view; tetap `domain.nm . cctv.url_directory`.
 - Ganti basis URL lama di DB: `domain.nm = https://cctv.saranganvision.my.id`, `cctv.url_directory = /api/public/stream/<cameraId>/hls` (Opsi A), sehingga concat menghasilkan URL portal baru.
-- Portal sudah menyiapkan CORS (`src/lib/cors.ts`, `src/middleware.ts`, `.env.example` `CORS_ALLOWED_ORIGINS="https://cctv.saranganvision.com"`) dan meneruskan query LL-HLS (`session`, `_HLS_msn`, `_HLS_part`, `_HLS_skip`) di route HLS. Pastikan `.env` produksi berisi origin persis `https://cctv.saranganvision.com` lalu restart/redeploy.
+- Portal sudah menyiapkan CORS (`src/lib/cors.ts`, `src/middleware.ts`, `.env.example` `CORS_ALLOWED_ORIGINS="https://cctv.saranganvision.com"`) dan meneruskan query HLS (`session`, `_HLS_msn`, `_HLS_part`, `_HLS_skip`) di route HLS. Pastikan `.env` produksi berisi origin persis `https://cctv.saranganvision.com` lalu restart/redeploy.
 - HLS lintas-origin memakai `Origin: https://cctv.saranganvision.com`; preflight `OPTIONS` dijawab middleware. Jangan pakai wildcard `*`.
 
 ### 4.2 `display/index_live_v2.php` (view publik utama)
@@ -209,10 +209,10 @@ Ganti dengan `snippets/index_live_v2.startCctvStream.js` (blok lengkap siap temp
 | `fragLoadingTimeOut: 12000` | `fragLoadingTimeOut: 25000` |
 | `manifestLoadingTimeOut: 12000` | `manifestLoadingTimeOut: 25000` (+ `levelLoadingTimeOut: 25000`) |
 | `fragLoadingMaxRetry: 1`, `levelLoadingMaxRetry: 1` | retry 2 untuk frag/manifest/level |
-| `lowLatencyMode: true` saja | `attachHls(url, true, seq)` lalu fallback sekali `attachHls(url, false, seq)` saat `data.fatal` |
+| `lowLatencyMode: true` (LL-HLS) | `attachHls(url, seq)` dengan `lowLatencyMode: false` — frontend PHP selalu diakses lewat domain publik/tunnel, jadi HLS biasa lebih stabil |
 | tanpa guard | `streamSeq` guard; validasi `/^https?:\/\//i` |
 
-Kunci anti-loop: fallback hanya terjadi ketika `lowLatency === true`; pemanggilan `attachHls(..., false, ...)` tidak bisa memicu fallback lagi. Fatal berikutnya langsung `error`. `streamSeq` membuat event dari instance `Hls` lama diabaikan. (Retry manual tombol "Coba Lagi" memanggil `startCctvStream(activeCctv.url)` → mulai ulang dari LL-HLS.)
+Catatan anti-loop: `attachHls` tidak melakukan retry otomatis; fatal error langsung menampilkan overlay error. `streamSeq` membuat event dari instance `Hls` lama diabaikan. (Retry manual tombol "Coba Lagi" memanggil `startCctvStream(activeCctv.url)`.) Player portal juga sudah memakai HLS fMP4 untuk semua host (LL-HLS dinonaktifkan).
 
 Verifikasi cepat setelah tempel: buka `/cctv`, klik kamera, cek Network: playlist `/api/public/stream/<id>/hls` -> segmen; tidak ada request `file:///`; saat kamera offline muncul overlay error (tidak loop request).
 
@@ -221,9 +221,9 @@ Verifikasi cepat setelah tempel: buka `/cctv`, klik kamera, cek Network: playlis
 Lokasi asli: `showCCTV()` blok `setTimeout(...)` baris ~410-437. Masalah: `fragLoadingTimeOut: 10000`, `fragLoadingMaxRetry: 0`, tanpa `manifestLoadingTimeOut`, tanpa fallback, tanpa `lowLatencyMode`. Ganti dengan `snippets/index_leaflet.showCCTV.js`:
 
 - validasi `http/https`;
-- `lowLatencyMode` LL dulu, fallback sekali ke HLS biasa;
+- `lowLatencyMode: false` (HLS fMP4) dengan timeout lebih longgar;
 - `fragLoadingTimeOut`, `manifestLoadingTimeOut`, `levelLoadingTimeOut` = 25000; retry = 2;
-- guard `currentHls !== hls` agar event instance lama diabaikan; `attach(false)` menghancurkan instance lama sebelum membuat baru.
+- guard `currentHls !== hls` agar event instance lama diabaikan; instance lama dihancurkan sebelum membuat yang baru.
 
 Bila view ini tidak dipakai, patch tetap aman (tidak mengubah PHP). `index_leaflet.php` juga bisa diganti seluruhnya oleh `index_live_v2.php` bila nanti diperlukan, sehingga patch ini opsional.
 
@@ -235,13 +235,12 @@ Bila view ini tidak dipakai, patch tetap aman (tidak mengubah PHP). `index_leafl
 - `cctv/index.php` (admin): `m3u8Url = nm_domain.url_directory`; ikut URL baru. `new Hls({ fragLoadingTimeOut: 10000, fragLoadingMaxRetry: 1 })`; opsional naikkan timeout.
 - `cctv/terminal.php` / `Cctv::createScript()`: masih memakai `setting.url_xampp` + `url_rtsp` untuk generate ffmpeg lokal. Tidak relevan dengan stream portal baru; jangan dijalankan untuk produksi.
 
-### 4.5 Saran tambahan di controller (opsional, kecil)
+### 4.5 Normalisasi URL di controller (sudah diterapkan di `cctv-frontend/`)
 
-Di `Display::index()` setelah `$url = $domain . $dir;` tambahkan penyaring agar data kotor tidak pernah sampai ke browser:
-
-```php
-if (!preg_match('#^https://#i', $url)) { continue; } // lewati kamera dengan URL tidak valid
-```
+`Display::resolve_stream_url($domain, $dir)` di `cctv-frontend/application/controllers/Display.php` sekarang:
+- menerima `url_directory` berupa URL absolut `http(s)://...` dan memakainya langsung;
+- jika relatif, menggabungkan `nm_domain + '/' + url_directory`;
+- menolak `file:///`/path lokal dan mengembalikan string kosong; kamera dengan URL kosong dilewati (`continue`).
 
 (atau `http(s)://` untuk staging). Ini mencegah error `file:///` terulang walau DB belum bersih; perbaikan data tetap wajib.
 
@@ -260,7 +259,7 @@ Langkah:
 5. Terapkan `sql/fix-option-a-template.sql` di staging dulu: `UPDATE cctv SET id_domain=@dom, url_directory='/api/public/stream/<id>/hls'` per kamera terpetakan. `stts`, `latitude`, `longitude`, `nm_cctv`, `url_rtsp` tidak diubah.
 6. Pastikan tidak ada kamera aktif yang URL-nya bukan `https://...` (query verifikasi di file SQL).
 7. Patch `index_live_v2.php` (dan opsional `index_leaflet.php`) dengan snippet.
-8. Pastikan CORS portal aktif (`CORS_ALLOWED_ORIGINS` berisi origin persis) dan endpoint HLS/LL-HLS berfungsi.
+8. Pastikan CORS portal aktif (`CORS_ALLOWED_ORIGINS` berisi origin persis) dan endpoint HLS berfungsi.
 9. Uji dari browser: buka `/cctv`, klik beberapa kamera, cek Network & console (tidak ada `file:///`, tidak ada error CORS, fallback tidak loop).
 10. Rollback: restore backup atau `UPDATE` balik `id_domain`/`url_directory` dari tabel backup.
 
@@ -362,7 +361,7 @@ Kelebihan: satu sumber data (portal), nama/koordinat/status ikut tersinkron. Kek
 3. Isi `mapping-kamera.csv` (23 baris) dan cocokkan nama/lokasi.
 4. Diagnosis DB dengan `sql/diagnose-url.sql`; temukan `domain.nm`/`url_directory` yang menyebabkan `file:///`.
 5. Terapkan `sql/fix-option-a-template.sql` di staging, verifikasi URL = `https://cctv.saranganvision.my.id/api/public/stream/<cameraId>/hls`, lalu terapkan ke produksi dengan backup + transaksi.
-6. Patch `index_live_v2.php` dengan `snippets/index_live_v2.startCctvStream.js` (timeout 30s, 25s loading, LL-HLS -> fallback HLS biasa sekali, validasi URL). Opsional patch `index_leaflet.php`.
+6. Patch `index_live_v2.php` dengan `snippets/index_live_v2.startCctvStream.js` (timeout 30s, loading timeout 25s, HLS biasa `lowLatencyMode: false` untuk akses publik/tunnel, validasi URL). Controller & view sudah dipatch di folder `cctv-frontend/`; opsional patch `index_leaflet.php`.
 7. Pastikan CORS portal di produksi: `CORS_ALLOWED_ORIGINS="https://cctv.saranganvision.com"`, redeploy, cek preflight `OPTIONS /api/public/stream/<id>/hls` dan `GET` dengan header `Origin`.
 8. Uji browser dari `https://cctv.saranganvision.com/cctv`: console bersih, tidak ada `file:///`, semua kamera bisa dibuka, fallback tidak loop, stream offline menampilkan overlay error.
 9. Rotasi kredensial DB/NVR/akun lama yang bocor di zip; simpan zip hanya di tempat aman.
@@ -377,11 +376,11 @@ Kelebihan: satu sumber data (portal), nama/koordinat/status ikut tersinkron. Kek
 - [ ] Query diagnosis: 0 kamera aktif dengan URL non-`https://`
 - [ ] `domain.nm = https://cctv.saranganvision.my.id`, `stts=1`
 - [ ] `url_directory` semua kamera terpetakan = `/api/public/stream/<cameraId>/hls`
-- [ ] `index_live_v2.php` dipatch (timeout 30s/25s, LL -> standard fallback sekali, validasi http/https)
+- [ ] `index_live_v2.php` dipatch (timeout 30s/25s, HLS biasa untuk publik/tunnel, validasi http/https)
 - [ ] `index_leaflet.php` dipatch (opsional, view lama)
 - [ ] `CORS_ALLOWED_ORIGINS` produksi berisi `https://cctv.saranganvision.com`
 - [ ] Preflight `OPTIONS` + `GET` HLS lintas-origin lolos
-- [ ] LL-HLS query (`session`, `_HLS_msn`, `_HLS_part`, `_HLS_skip`) diteruskan portal
+- [ ] query HLS (`session`, `_HLS_msn`, `_HLS_part`, `_HLS_skip`) diteruskan portal
 - [ ] Uji modal kamera: tidak ada `file:///`, tidak ada error CORS, tidak ada loop fallback
 - [ ] Uji kamera offline: overlay error, tombol "Coba Lagi" berfungsi
 - [ ] Rotasi kredensial DB `database.php`, NVR (`url_rtsp`), dan akun lama di SQL dump

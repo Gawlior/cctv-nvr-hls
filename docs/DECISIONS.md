@@ -12,15 +12,22 @@ Aktifkan WAL + busy_timeout jika akses tulis mulai sering. Skema ada di
 
 ## ADR-02 — Streaming: MediaMTX, tanpa ffmpeg untuk live
 MediaMTX menarik RTSP dari NVR (`sourceOnDemand`, `rtspTransport: tcp`) dan
-mengeluarkan WebRTC (WHEP) + HLS. HLS memakai varian `lowLatency` (LL-HLS,
-`hlsPartDuration: 200ms`, `hlsSegmentDuration: 1s`) untuk latensi rendah;
-playlist tetap memuat segmen penuh sehingga klien HLS biasa tetap kompatibel
-lewat URL yang sama dan fallback dilakukan oleh player. H.264 tetap pilihan
-paling kompatibel; H.265/HEVC hanya berjalan bila browser/perangkat mendukung
-HEVC. Rekomendasi GOP NVR/kamera: 1 detik (keyframe interval = FPS). ffmpeg
-hanya dipakai service `snapshotter` terpisah untuk thumbnail (opsional, tidak
-menggangu streaming). Proxy HLS meneruskan parameter `session` yang diwajibkan
-MediaMTX untuk playlist turunan/segmen; parameter query lain dibuang.
+mengeluarkan WebRTC (WHEP) + HLS. MediaMTX diset `hlsVariant: fmp4`
+(`hlsSegmentDuration: 1s`): HLS standar dengan segmen fMP4 penuh.
+
+Pemilihan jalur di player:
+- Host publik/tunnel/Cloudflare → **HLS fMP4 langsung** (`lowLatencyMode: false`),
+  tanpa WebRTC (UDP tidak lewat tunnel).
+- LAN/localhost → WebRTC dulu; bila gagal → **HLS fMP4** lewat proxy app.
+
+LL-HLS (`hlsVariant: lowLatency`) sudah dinonaktifkan: blocking reload-nya
+terlalu lambat/fragile lewat Cloudflare Tunnel dan playlist-nya tidak stabil
+untuk klien HLS biasa. Proxy HLS tetap meneruskan query allowlist (`session`,
+`_HLS_msn`, `_HLS_part`, `_HLS_skip`) demi kompatibilitas MediaMTX; parameter
+lain dibuang.
+
+H.264 tetap pilihan paling kompatibel; H.265/HEVC hanya berjalan bila
+browser/perangkat mendukung HEVC. Rekomendasi GOP NVR/kamera: 1 detik.
 
 ## ADR-03 — WebRTC di balik reverse proxy
 Browser tidak mengakses MediaMTX langsung untuk signaling. Backend mem-proxy
@@ -33,9 +40,11 @@ mesin. Config native bind ICE UDP ke `0.0.0.0:8889` (WHEP/HTTP tetap loopback).
 Jika UDP diblokir, player fallback ke HLS lewat proxy HTTPS app.
 
 **Cloudflare Tunnel:** tunnel hanya meneruskan HTTP/HTTPS/WebSocket, bukan UDP.
-Player otomatis memakai HLS (bukan WebRTC) saat diakses lewat hostname publik/
-tunnel; WebRTC hanya untuk LAN atau server dengan UDP 8889 yang bisa dijangkau
-langsung. Produksi utama: Linux + Caddy (atau VPS dengan UDP publik).
+Player otomatis memakai **HLS fMP4** (bukan WebRTC) saat diakses lewat
+hostname publik/tunnel; WebRTC hanya untuk LAN atau server dengan UDP 8889 yang
+bisa dijangkau langsung. Frontend PHP lama (selalu diakses lewat domain publik)
+juga memakai HLS fMP4 langsung. Produksi utama: Linux + Caddy (atau VPS dengan
+UDP publik).
 
 ## ADR-04 — Auth: JWT httpOnly cookie
 JWT HS256 (`jose`), expiry default 24 jam, cookie `cctv_token` (`httpOnly`,

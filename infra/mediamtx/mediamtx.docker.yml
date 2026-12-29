@@ -50,18 +50,14 @@ rtmp: no
 srt: no
 moq: no
 
-# ---- HLS / LL-HLS ----
+# ---- HLS ----
 hls: yes
 hlsAddress: :8888
-# LL-HLS (lowLatency) untuk latensi rendah lewat partial segments. Playlist
-# tetap memuat segmen penuh sehingga klien HLS biasa tetap bisa memutar URL
-# yang sama; fallback ke HLS biasa dilakukan oleh player (bukan endpoint/
-# varian terpisah). H.264 adalah codec paling kompatibel; H.265/HEVC hanya
-# berjalan bila browser/perangkat mendukung HEVC.
-# Rekomendasi di NVR/kamera: GOP 1 detik (keyframe interval = FPS) agar
-# segmen dan partial segment memiliki durasi yang stabil.
-hlsVariant: lowLatency
-hlsPartDuration: 200ms
+# fmp4 = HLS standar (segmen fMP4 penuh). LL-HLS sempat dicoba tetapi blocking
+# reload-nya terlalu lambat/fragile lewat Cloudflare Tunnel. H.264 paling
+# kompatibel; H.265/HEVC hanya jalan bila perangkat mendukung HEVC.
+# Rekomendasi di NVR/kamera: GOP 1 detik (keyframe interval = FPS).
+hlsVariant: fmp4
 hlsSegmentDuration: 1s
 hlsSegmentCount: 7
 hlsSegmentMaxSize: 50M

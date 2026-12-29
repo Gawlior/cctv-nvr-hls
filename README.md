@@ -1,6 +1,6 @@
 # Portal CCTV Publik
 
-Portal publik untuk menampilkan stream CCTV lewat browser tanpa plugin: **LL-HLS** sebagai jalur utama (latensi rendah), **fallback HLS biasa** otomatis, dan **WebRTC (WHEP)** hanya opsional untuk jaringan LAN. Backend Next.js 14 + SQLite + MediaMTX, siap diintegrasikan dengan frontend lama (CodeIgniter PHP) maupun dipakai langsung.
+Portal publik untuk menampilkan stream CCTV lewat browser tanpa plugin. **Semua host memakai HLS biasa (fMP4)** lewat proxy app; **LAN memakai WebRTC lebih dulu lalu fallback HLS**. (LL-HLS sudah dinonaktifkan karena blocking reload-nya terlalu lambat lewat Cloudflare Tunnel.) Backend Next.js 14 + SQLite + MediaMTX, siap diintegrasikan dengan frontend lama (CodeIgniter PHP) maupun dipakai langsung.
 
 - Dokumen produk: [`cctv.md`](./cctv.md)
 - Repo: <https://github.com/Gawlior/cctv-nvr-hls>
@@ -9,9 +9,9 @@ Portal publik untuk menampilkan stream CCTV lewat browser tanpa plugin: **LL-HLS
 
 ## Fitur
 
-- **Publik**: peta Leaflet + daftar kamera, pencarian/filter, grid 4/9/16, single view, player **LL-HLS → fallback HLS** (`HLS-LL`/`HLS`), indikator status, thumbnail.
+- **Publik**: peta Leaflet + daftar kamera, pencarian/filter, grid 4/9/16, single view, player HLS standar (publik/tunnel: **HLS**; LAN: WebRTC → **HLS**), indikator status, thumbnail.
 - **Operator**: login JWT + role (admin/operator), dashboard monitoring, CRUD kamera & NVR, **Test Koneksi RTSP** (Digest/Basic), **Scan Kamera** otomatis (channel 1–N) lalu impor sekaligus, manajemen user, audit log.
-- **Streaming & konfigurasi**: MediaMTX (RTSP → LL-HLS/HLS + WebRTC), proxy stream same-origin di backend, resync path otomatis saat startup & periodik, CORS allowlist untuk frontend lintas-domain, kredensial NVR/RTSP terenkripsi AES-256-GCM.
+- **Streaming & konfigurasi**: MediaMTX (RTSP → HLS fMP4 + WebRTC), proxy stream same-origin di backend, resync path otomatis saat startup & periodik, CORS allowlist untuk frontend lintas-domain, kredensial NVR/RTSP terenkripsi AES-256-GCM.
 - **Sistem**: SQLite (file DB, tanpa server database), rate limit, health check, snapshotter ffmpeg opsional, Docker Compose + Caddy opsional.
 
 ## Stack
@@ -19,7 +19,7 @@ Portal publik untuk menampilkan stream CCTV lewat browser tanpa plugin: **LL-HLS
 | Layer | Teknologi |
 |---|---|
 | Backend/Frontend | Next.js 14 (App Router, TypeScript) + Prisma + SQLite |
-| Media server | MediaMTX (LL-HLS/HLS + WebRTC WHEP) |
+| Media server | MediaMTX (HLS fMP4 + WebRTC WHEP) |
 | Peta & Player | Leaflet + React-Leaflet, hls.js, WHEP native (LAN) |
 | Auth | JWT HS256 (`jose`), cookie httpOnly, bcrypt |
 | Enkripsi | AES-256-GCM untuk password NVR & URL RTSP |
@@ -31,7 +31,7 @@ Portal publik untuk menampilkan stream CCTV lewat browser tanpa plugin: **LL-HLS
 ```
 src/app/              Halaman & API routes (Next.js App Router)
 src/components/       Komponen UI: public, operator
-src/features/         UI fitur: public, operator, player (LL-HLS fallback)
+src/features/         UI fitur: public, operator, player (HLS + WebRTC LAN)
 src/lib/              Shared: types, validation, auth, crypto, rtsp, cors, api-client
 src/server/           Server logic: auth, cameras, nvrs, users, audit, stream (MediaMTX/HLS/resync)
 src/middleware.ts     CORS allowlist untuk /api/public/*
@@ -89,26 +89,25 @@ Variabel penting (lihat `.env.example`):
 4. Klik **Scan** untuk mendeteksi channel kamera yang aktif (1–N, sub/main stream), lalu **Tambah X Kamera** sekaligus.
 5. Kamera juga bisa ditambah/diubah manual di menu **Kamera**.
 
-**Rekomendasi codec NVR:** ubah **sub-stream semua kamera ke H.264** dengan interval keyframe/GOP ±1 detik. HLS varian LL-HLS mendukung H.264 dan H.265 (bila perangkat mendukung HEVC), tetapi H.264 paling kompatibel di semua HP/browser dan membuat fallback HLS lebih stabil. Mengubah codec di NVR tidak perlu scan ulang.
+**Rekomendasi codec NVR:** ubah **sub-stream semua kamera ke H.264** dengan interval keyframe/GOP ±1 detik. HLS fMP4 mendukung H.264 dan H.265 (bila perangkat mendukung HEVC), tetapi H.264 paling kompatibel di semua HP/browser dan membuat segmen HLS lebih stabil. Mengubah codec di NVR tidak perlu scan ulang.
 
 ## Streaming & URL
 
 | Endpoint | Fungsi |
 |---|---|
-| `GET /api/public/stream/<cameraId>/hls` | Master HLS (LL-HLS utama; playlist turunan/segmen lewat proxy) |
+| `GET /api/public/stream/<cameraId>/hls` | Master HLS fMP4 (playlist turunan/segmen lewat proxy) |
 | `POST/DELETE /api/public/stream/<cameraId>/whep` | Proxy WebRTC WHEP (untuk LAN dengan UDP 8889) |
 | `GET /api/public/cameras` | Daftar kamera publik |
 | `GET /api/public/cameras/<id>` | Detail + `stream.whepUrl` & `stream.hlsUrl` |
 | `GET /api/public/cameras/<id>/thumbnail` | Thumbnail JPEG (jika snapshotter berjalan) |
 
-- **LL-HLS utama**: `hlsVariant: lowLatency`, part 200ms, segmen minimum 1s. Player memakai `hls.js` dengan `lowLatencyMode: true` sehingga badge menampilkan **HLS-LL**.
-- **Fallback HLS biasa**: bila LL-HLS error/timeout, player mengulang sekali di URL yang sama dengan `lowLatencyMode: false` (badge **HLS**).
-- **WebRTC**: hanya dijalankan untuk host LAN/localhost (`mode auto`), bukan untuk hostname publik/tunnel. Config native bind ICE UDP ke `0.0.0.0:8889`; WHEP/HTTP `8889/tcp` tetap loopback/internal. Buka firewall UDP 8889 (Private) untuk perangkat LAN.
+- **HLS fMP4 (semua host)**: MediaMTX `hlsVariant: fmp4`, `hlsSegmentDuration: 1s`; player memakai `hls.js` dengan `lowLatencyMode: false` (badge **HLS**). LL-HLS (`lowLatency`) sudah dinonaktifkan: blocking reload-nya terlalu lambat/fragile lewat Cloudflare Tunnel sehingga player terlihat "muter" di perangkat lain.
+- **WebRTC**: hanya dijalankan untuk host LAN/localhost (`mode auto`), bukan untuk hostname publik/tunnel. Bila gagal, fallback ke HLS fMP4. Config native bind ICE UDP ke `0.0.0.0:8889`; WHEP/HTTP `8889/tcp` tetap loopback/internal. Buka firewall UDP 8889 (Private) untuk perangkat LAN.
 - Path kamera MediaMTX = `cam_<cameraId>`, disinkronkan otomatis saat app start dan tiap ±60 detik; tidak perlu simpan ulang kamera setelah MediaMTX restart.
 
 ## Akses Remote: Cloudflare Tunnel + CORS
 
-- Cloudflare Tunnel hanya meneruskan HTTP/HTTPS/WebSocket — **media WebRTC (UDP) tidak bisa lewat tunnel**. Untuk hostname publik/tunnel, player otomatis memakai **LL-HLS lewat proxy app**.
+- Cloudflare Tunnel hanya meneruskan HTTP/HTTPS/WebSocket — **media WebRTC (UDP) tidak bisa lewat tunnel**. Untuk hostname publik/tunnel, player otomatis memakai **HLS fMP4 lewat proxy app**.
 - Frontend lintas-domain (mis. PHP di `https://cctv.saranganvision.com`) membaca HLS dari portal:
   ```
   https://<host-portal>/api/public/stream/<cameraId>/hls
@@ -122,7 +121,7 @@ Variabel penting (lihat `.env.example`):
 
 Lihat panduan lengkap + patch di [`docs/php-integration/README.md`](./docs/php-integration/README.md). Ringkasnya:
 - View publik aktif: `display/index_live_v2.php`; URL stream = `domain.nm` + `cctv.url_directory`.
-- Ganti URL stream di DB lama ke URL HLS portal; bersihkan nilai `file:///`/path lokal, lalu terapkan snippet `startCctvStream()` (LL-HLS + fallback HLS biasa).
+- Ganti URL stream di DB lama ke URL HLS portal; bersihkan nilai `file:///`/path lokal, lalu terapkan snippet `startCctvStream()` (HLS biasa + validasi URL; timeout 30 dtk).
 - Mapping kamera: `docs/php-integration/mapping-kamera.csv`; SQL diagnosa & template ada di `docs/php-integration/sql/`.
 - `cctv.zip` dan kredensial di dalamnya **tidak boleh di-commit**; rotasi password DB/NVR yang pernah ikut terbagi.
 
@@ -152,11 +151,11 @@ npm run build
 
 ## Keamanan & Batasan
 
-- `.env`, `prisma/*.db`, `snapshots/`, `node_modules/`, `.next/`, dan `cctv.zip` sudah di-ignore; jangan pernah di-commit.
+- `.env`, `prisma/*.db`, `snapshots/`, `node_modules/`, `.next/`, `cctv.zip`, dan file kredensial frontend PHP (`cctv-frontend/application/config/database.php`, `cctv-frontend/srg_cctv_app.sql`) sudah di-ignore; jangan pernah di-commit.
 - `CREDENTIAL_ENCRYPTION_KEY` wajib base64 32 byte/hex 64; kehilangannya membuat kredensial NVR tidak bisa didekripsi. Di production, `JWT_SECRET` tidak boleh placeholder.
 - **SQLite** hanya untuk satu instance aplikasi (bukan multi-server/NFS). Untuk skala multi-instance, migrasikan ke PostgreSQL/MySQL.
-- WebRTC remote tidak didukung lewat Cloudflare Tunnel; gunakan LL-HLS/HLS. H.265/HEVC hanya jalan di perangkat yang mendukungnya.
-- `hlsVariant` MediaMTX bersifat global; fallback LL-HLS → HLS biasa dilakukan di player pada URL yang sama.
+- WebRTC remote tidak didukung lewat Cloudflare Tunnel; gunakan HLS fMP4. H.265/HEVC hanya jalan di perangkat yang mendukungnya; ubah sub-stream NVR ke H.264 untuk kompatibilitas penuh.
+- `hlsVariant` MediaMTX bersifat global dan kini `fmp4`; LL-HLS tidak dipakai lagi.
 - `npm audit` masih melaporkan advisory pada Next.js 14; evaluasi upgrade major sebelum produksi jangka panjang.
 
 ## Dokumentasi

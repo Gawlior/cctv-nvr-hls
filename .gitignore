@@ -21,3 +21,9 @@ prisma/*.db-shm
 # Arsip lama berisi kredensial DB/NVR - jangan pernah di-commit
 cctv.zip
 
+# Frontend PHP lama: kredensial database & dump SQL berisi data lama
+cctv-frontend/application/config/database.php
+cctv-frontend/srg_cctv_app.sql
+# library pihak ketiga (CKFinder/AWS SDK, 68 MB) - tidak perlu masuk repo
+cctv-frontend/assets/vendor/
+

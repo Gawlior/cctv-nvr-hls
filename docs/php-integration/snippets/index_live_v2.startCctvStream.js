@@ -1,11 +1,10 @@
 // Ganti fungsi startCctvStream() di application/views/display/index_live_v2.php
-// (sekitar baris 838-886) dengan blok ini. Tidak ada perubahan pada PHP/HTML.
+// (sekitar baris 838-886) dengan blok ini.
 // Perubahan:
-// - validasi URL: tolak url non http/https (mis. file:///...) sebelum hls.js memuatnya
-// - timeout start 15000 -> 30000
-// - fragLoadingTimeOut/manifestLoadingTimeOut/levelLoadingTimeOut 12000 -> 25000
-// - lowLatencyMode: true dulu, lalu fallback SEKALI ke lowLatencyMode: false saat fatal error
-// - guard streamSeq: callback dari instance lama diabaikan, mustahil loop fallback
+// - validasi URL: tolak URL non http/https (mis. file:///...) sebelum hls.js memuatnya
+// - timeout start 15000 -> 30000; frag/manifest/levelLoadingTimeOut -> 25000; retry -> 2
+// - HLS fMP4 standar (lowLatencyMode: false); LL-HLS sudah dinonaktifkan di portal
+// - guard streamSeq: callback dari instance Hls lama diabaikan
 
     let streamSeq = 0;
 
@@ -31,7 +30,7 @@
         }, 30000);
 
         if (window.Hls && Hls.isSupported()) {
-            attachHls(url, true, seq);
+            attachHls(url, seq);
         } else if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
             videoEl.src = url;
             videoEl.play().catch(() => {});
@@ -41,9 +40,11 @@
         }
     }
 
-    function attachHls(url, lowLatency, seq) {
+    // HLS fMP4 standar. LL-HLS sudah dinonaktifkan di portal (blocking reload
+    // terlalu lambat lewat Cloudflare Tunnel).
+    function attachHls(url, seq) {
         const hls = new Hls({
-            lowLatencyMode: lowLatency,
+            lowLatencyMode: false,
             fragLoadingTimeOut: 25000,
             manifestLoadingTimeOut: 25000,
             levelLoadingTimeOut: 25000,
@@ -65,14 +66,6 @@
 
         hls.on(Hls.Events.ERROR, (_evt, data) => {
             if (seq !== streamSeq || !data || !data.fatal) return;
-            if (lowLatency) {
-                // Fallback sekali: LL-HLS -> HLS biasa. Setelah ini lowLatency=false,
-                // fatal berikutnya langsung berstatus error (tidak loop).
-                try { hls.destroy(); } catch (e) {}
-                if (currentHls === hls) currentHls = null;
-                attachHls(url, false, seq);
-                return;
-            }
             clearTimeout(streamTimeout);
             setStreamState('error', 'Stream CCTV sedang offline atau tidak dapat dijangkau.');
         });

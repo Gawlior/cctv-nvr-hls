@@ -1,7 +1,7 @@
 // Ganti blok setTimeout(...) di dalam showCCTV() pada
 // application/views/display/index_leaflet.php (sekitar baris 410-437) dengan blok ini.
 // Perubahan: validasi http/https, timeout 10000 -> 25000, retry 0 -> 2,
-// LL-HLS dulu lalu fallback sekali ke HLS biasa, tanpa loop.
+// HLS fMP4 standar (lowLatencyMode: false), guard instance lama, tanpa loop.
 
         setTimeout(function () {
             const videoEl = document.getElementById(videoId);
@@ -14,36 +14,29 @@
             }
 
             if (Hls.isSupported()) {
-                const attach = function (lowLatency) {
-                    if (currentHls) {
-                        try { currentHls.destroy(); } catch (e) {}
-                        currentHls = null;
-                    }
-                    const hls = new Hls({
-                        lowLatencyMode: lowLatency,
-                        fragLoadingTimeOut: 25000,
-                        manifestLoadingTimeOut: 25000,
-                        levelLoadingTimeOut: 25000,
-                        fragLoadingMaxRetry: 2,
-                        manifestLoadingMaxRetry: 2,
-                        levelLoadingMaxRetry: 2
-                    });
-                    currentHls = hls;
+                if (currentHls) {
+                    try { currentHls.destroy(); } catch (e) {}
+                    currentHls = null;
+                }
+                const hls = new Hls({
+                    lowLatencyMode: false,
+                    fragLoadingTimeOut: 25000,
+                    manifestLoadingTimeOut: 25000,
+                    levelLoadingTimeOut: 25000,
+                    fragLoadingMaxRetry: 2,
+                    manifestLoadingMaxRetry: 2,
+                    levelLoadingMaxRetry: 2
+                });
+                currentHls = hls;
 
-                    hls.on(Hls.Events.ERROR, function (_evt, data) {
-                        if (!data || !data.fatal || currentHls !== hls) return;
-                        if (lowLatency) {
-                            attach(false); // fallback sekali, tanpa loop
-                            return;
-                        }
-                        try { hls.destroy(); } catch (e) {}
-                        currentHls = null;
-                    });
+                hls.on(Hls.Events.ERROR, function (_evt, data) {
+                    if (!data || !data.fatal || currentHls !== hls) return;
+                    try { hls.destroy(); } catch (e) {}
+                    currentHls = null;
+                });
 
-                    hls.loadSource(url);
-                    hls.attachMedia(videoEl);
-                };
-                attach(true);
+                hls.loadSource(url);
+                hls.attachMedia(videoEl);
             } else if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
                 // Safari iOS
                 videoEl.src = url;

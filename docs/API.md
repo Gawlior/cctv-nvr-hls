@@ -26,10 +26,10 @@ Catatan stream:
 - Path MediaMTX = `cam_<cameraId>`.
 - Endpoint stream hanya melayani kamera dengan `isPublic=true && isActive=true`.
 - Proxy WHEP meneruskan ke `MEDIAMTX_WEBRTC_URL/<path>/whep`; `Location` dari MediaMTX dipetakan ke endpoint proxy.
-- Proxy HLS meneruskan query allowlist saja, urutan deterministik: `session` (regex `^[A-Za-z0-9._-]{1,128}$`, wajib untuk playlist turunan & segmen MediaMTX), lalu `_HLS_msn` (integer >= 0), `_HLS_part` (integer >= 0), `_HLS_skip` (`YES`|`NO`|`v2`) untuk LL-HLS (`hlsVariant: lowLatency` di MediaMTX). Query lain (mis. `token`, `foo`) dibuang.
-- Playlist master/turunan di-rewrite ke path proxy, termasuk atribut `URI="..."` pada `#EXT-X-MAP`, `#EXT-X-MEDIA`, `#EXT-X-KEY`, `#EXT-X-PART`, `#EXT-X-PRELOAD-HINT`, `#EXT-X-RENDITION-REPORT`, dll. Query LL-HLS pada URI relatif dipertahankan.
+- Proxy HLS meneruskan query allowlist saja, urutan deterministik: `session` (regex `^[A-Za-z0-9._-]{1,128}$`, wajib untuk playlist turunan & segmen MediaMTX), lalu `_HLS_msn` (integer >= 0), `_HLS_part` (integer >= 0), `_HLS_skip` (`YES`|`NO`|`v2`). Tiga parameter terakhir dipertahankan demi kompatibilitas MediaMTX meski LL-HLS sudah dinonaktifkan (`hlsVariant: fmp4`). Query lain (mis. `token`, `foo`) dibuang.
+- Playlist master/turunan di-rewrite ke path proxy, termasuk atribut `URI="..."` pada `#EXT-X-MAP`, `#EXT-X-MEDIA`, `#EXT-X-KEY`, `#EXT-X-PART`, `#EXT-X-PRELOAD-HINT`, `#EXT-X-RENDITION-REPORT`, dll. Query pada URI relatif dipertahankan.
 - Player memakai `stream.whepUrl` dan `stream.hlsUrl` dari detail kamera.
-- Mode pemutaran otomatis: hostname lokal/LAN → WebRTC dulu (fallback HLS); hostname publik/Cloudflare Tunnel → HLS langsung karena UDP tidak lewat tunnel.
+- Mode pemutaran otomatis: hostname lokal/LAN → WebRTC dulu → fallback HLS fMP4; hostname publik/Cloudflare Tunnel → HLS fMP4 langsung (tanpa WebRTC) karena UDP tidak lewat tunnel. LL-HLS sudah dinonaktifkan.
 
 ### CORS (lintas-origin)
 
