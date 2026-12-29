@@ -63,6 +63,43 @@ model Camera {
   @@index([category])
 }
 
+// Data tampilan publik 1:1 dari frontend PHP lama (hasil impor dump MySQL lama).
+model LegacyGroup {
+  id        Int    @id // id_group lama
+  cabangId  Int
+  name      String
+  sortOrder Int    @default(0)
+}
+
+model LegacyCctv {
+  id         Int     @id // id_cctv lama
+  name       String
+  groupId    Int
+  groupName  String  @default("")
+  address    String  @default("")
+  latitude   Float
+  longitude  Float
+  url        String
+  sortOrder  Int     @default(0)
+  isActive   Boolean @default(true)
+  portalSlug String?
+}
+
+model WifiSpot {
+  id        Int    @id // id_wifi lama
+  name      String
+  ssid      String @default("")
+  password  String @default("")
+  address   String @default("")
+  latitude  Float
+  longitude Float
+}
+
+model SiteSetting {
+  key   String @id
+  value String
+}
+
 model AccessLog {
   id        String   @id @default(cuid())
   userId    String?

@@ -26,6 +26,7 @@ export interface PublicStatusSnapshot {
 
 export interface StatusCamera {
   id: string;
+  slug?: string | null;
   name?: string;
   channel: number;
   streamType: string;
@@ -100,6 +101,7 @@ export function createStatusTracker(options: StatusTrackerOptions): StatusTracke
   const staleAfterMs = options.staleAfterMs ?? DEFAULT_STALE_AFTER_MS;
 
   const state: StatusSnapshot = { ts: null, running: false, items: {} };
+  const slugById = new Map<string, string>();
   let inFlight: Promise<void> | null = null;
 
   function snapshot(): StatusSnapshot {
@@ -110,7 +112,12 @@ export function createStatusTracker(options: StatusTrackerOptions): StatusTracke
 
   function publicSnapshot(): PublicStatusSnapshot {
     const items: Record<string, CameraStatusValue> = {};
-    for (const [id, item] of Object.entries(state.items)) items[id] = item.status;
+    for (const [id, item] of Object.entries(state.items)) {
+      items[id] = item.status;
+      // URL publik boleh memakai slug; sertakan alias agar polling PHP/Next cocok.
+      const slug = slugById.get(id);
+      if (slug) items[slug] = item.status;
+    }
     const ts = state.ts;
     const stale = ts === null || now() - ts > staleAfterMs;
     return { ts, stale, items };
@@ -132,10 +139,15 @@ export function createStatusTracker(options: StatusTrackerOptions): StatusTracke
 
     const activeIds = new Set(cameras.map((camera) => camera.id));
     for (const id of Object.keys(state.items)) {
-      if (!activeIds.has(id)) delete state.items[id];
+      if (!activeIds.has(id)) {
+        delete state.items[id];
+        slugById.delete(id);
+      }
     }
     for (const camera of cameras) {
       if (!state.items[camera.id]) state.items[camera.id] = { status: "unknown" };
+      if (camera.slug) slugById.set(camera.id, camera.slug);
+      else slugById.delete(camera.id);
     }
 
     for (let index = 0; index < cameras.length; index += 1) {
@@ -243,6 +255,7 @@ async function loadActivePublicCameras(): Promise<StatusCamera[]> {
     where: { isActive: true, isPublic: true },
     select: {
       id: true,
+      slug: true,
       name: true,
       channel: true,
       streamType: true,

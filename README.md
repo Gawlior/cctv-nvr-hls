@@ -97,7 +97,8 @@ Variabel penting (lihat `.env.example`):
 |---|---|
 | `GET /api/public/stream/<id-atau-slug>/hls` | Master HLS fMP4 (playlist turunan/segmen lewat proxy); slug bisa diatur di admin |
 | `POST/DELETE /api/public/stream/<id-atau-slug>/whep` | Proxy WebRTC WHEP (untuk LAN dengan UDP 8889) |
-| `GET /api/public/streams/status` | Status online/offline realtime kamera publik (worker prober RTSP 18 dtk; rate limit 600/menit) |
+| `GET /api/public/streams/status` | Status online/offline realtime kamera publik (worker prober RTSP 18 dtk; rate limit 600/menit; `items` memuat alias `slug`) |
+| `GET /cctv` | Tampilan publik 1:1 dari frontend PHP lama (Leaflet + daftar per grup + WiFi + modal HLS + status realtime), data dari tabel `LegacyCctv`/`LegacyGroup`/`WifiSpot`/`SiteSetting` |
 | `GET /api/public/cameras` | Daftar kamera publik |
 | `GET /api/public/cameras/<id>` | Detail + `stream.whepUrl` & `stream.hlsUrl` |
 | `GET /api/public/cameras/<id>/thumbnail` | Thumbnail JPEG (jika snapshotter berjalan) |
@@ -105,6 +106,7 @@ Variabel penting (lihat `.env.example`):
 - **HLS fMP4 (semua host)**: MediaMTX `hlsVariant: fmp4`, `hlsSegmentDuration: 1s`; player memakai `hls.js` dengan `lowLatencyMode: false` (badge **HLS**). LL-HLS (`lowLatency`) sudah dinonaktifkan: blocking reload-nya terlalu lambat/fragile lewat Cloudflare Tunnel sehingga player terlihat "muter" di perangkat lain.
 - **WebRTC**: hanya dijalankan untuk host LAN/localhost (`mode auto`), bukan untuk hostname publik/tunnel. Bila gagal, fallback ke HLS fMP4. Config native bind ICE UDP ke `0.0.0.0:8889`; WHEP/HTTP `8889/tcp` tetap loopback/internal. Buka firewall UDP 8889 (Private) untuk perangkat LAN.
 - Path kamera MediaMTX = `cam_<cameraId>`, disinkronkan otomatis saat app start dan tiap ±60 detik; tidak perlu simpan ulang kamera setelah MediaMTX restart.
+- **Halaman `/cctv` 1:1**: markup, CSS, font, ikon, dan logika JS diambil dari `cctv-frontend` (`public/cctv/assets/`, `src/app/cctv/live-template.ts`, `public/cctv/assets/js/live-app.js`). Data lama diimpor dari dump MySQL lewat `npx tsx scripts/import-legacy-cctv.ts` (default `cctv-frontend/u936013138_cctv.sql`, file dump di-ignore).
 
 ## Akses Remote: Cloudflare Tunnel + CORS
 

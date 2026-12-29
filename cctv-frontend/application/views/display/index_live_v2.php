@@ -986,8 +986,9 @@
                         signal: ctrl.signal
                     });
                     if (!res.ok) return; // rate-limit / error: pertahankan status terakhir
-                    const data = await res.json();
-                    const items = data && data.items;
+                    const body = await res.json();
+                    const payload = body && body.data ? body.data : body;
+                    const items = payload && payload.items;
                     if (!items || typeof items !== 'object') return;
                     let changed = false;
                     Object.keys(items).forEach(cid => {
