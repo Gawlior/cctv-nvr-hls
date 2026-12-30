@@ -260,7 +260,7 @@ export function NvrDiscoverModal({ open, nvr, onClose, onImported }: NvrDiscover
           </button>
         </div>
 
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-slate-500">
           Scan melakukan login RTSP ke setiap channel. Channel kosong dilewati. Semakin besar jumlah
           channel, semakin lama prosesnya (biasanya beberapa detik untuk NVR lokal).
         </p>
@@ -283,15 +283,15 @@ export function NvrDiscoverModal({ open, nvr, onClose, onImported }: NvrDiscover
             </Alert>
 
             {result.found.length > 0 ? (
-              <div className="rounded-xl border border-white/10">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5 text-xs text-slate-300">
+              <div className="rounded-xl border border-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3.5 py-2.5 text-xs text-slate-600">
                   <label className="inline-flex items-center gap-2">
                     <input
                       type="checkbox"
                       checked={selectableCount > 0 && selected.size === selectableCount}
                       onChange={(event) => selectAll(event.target.checked)}
                       disabled={selectableCount === 0 || importing}
-                      className="h-4 w-4 accent-cyan-400"
+                      className="h-4 w-4 accent-blue-600"
                     />
                     Pilih semua yang belum terdaftar
                   </label>
@@ -301,7 +301,7 @@ export function NvrDiscoverModal({ open, nvr, onClose, onImported }: NvrDiscover
                 </div>
                 <div className="max-h-72 overflow-y-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="sticky top-0 bg-ink-900 text-xs uppercase tracking-wide text-slate-400">
+                    <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                       <tr>
                         <th scope="col" className="px-3.5 py-2 font-medium">
                           Pilih
@@ -327,7 +327,7 @@ export function NvrDiscoverModal({ open, nvr, onClose, onImported }: NvrDiscover
                         return (
                           <tr
                             key={camera.channel}
-                            className="border-t border-white/5 hover:bg-white/[0.02]"
+                            className="border-t border-slate-100 hover:bg-slate-50"
                           >
                             <td className="px-3.5 py-2">
                               <input
@@ -336,10 +336,10 @@ export function NvrDiscoverModal({ open, nvr, onClose, onImported }: NvrDiscover
                                 checked={checked}
                                 disabled={disabled}
                                 onChange={() => toggleChannel(camera.channel)}
-                                className="h-4 w-4 accent-cyan-400 disabled:opacity-40"
+                                className="h-4 w-4 accent-blue-600 disabled:opacity-40"
                               />
                             </td>
-                            <td className="px-3.5 py-2 font-mono text-xs text-slate-200">
+                            <td className="px-3.5 py-2 font-mono text-xs text-slate-700">
                               {camera.channel}
                             </td>
                             <td className="px-3.5 py-2">
@@ -361,16 +361,16 @@ export function NvrDiscoverModal({ open, nvr, onClose, onImported }: NvrDiscover
                                 {camera.rtspUrlMasked}
                               </p>
                             </td>
-                            <td className="px-3.5 py-2 text-xs text-slate-400">
+                            <td className="px-3.5 py-2 text-xs text-slate-500">
                               {camera.tracks.length > 0 ? camera.tracks.join(", ") : "-"}
                             </td>
                             <td className="px-3.5 py-2">
                               {camera.alreadyRegistered ? (
-                                <span className="badge border-white/10 bg-white/5 text-slate-300">
+                                <span className="badge border-slate-200 bg-slate-50 text-slate-600">
                                   Sudah terdaftar
                                 </span>
                               ) : (
-                                <span className="badge border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+                                <span className="badge border-emerald-200 bg-emerald-50 text-emerald-700">
                                   <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                                   Ditemukan
                                 </span>
@@ -387,7 +387,7 @@ export function NvrDiscoverModal({ open, nvr, onClose, onImported }: NvrDiscover
           </div>
         ) : null}
 
-        <div className="flex flex-col-reverse gap-2 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-center gap-1.5 text-xs text-slate-500">
             <Camera className="h-3.5 w-3.5" aria-hidden="true" />
             Kamera baru masuk sebagai publik & aktif (bisa diubah di menu Kamera).

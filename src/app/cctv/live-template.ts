@@ -1,4 +1,4 @@
-// Di-generate dari cctv-frontend/application/views/display/index_live_v2.php (markup 1:1).
+// Markup 1:1 dari view publik PHP lama (arsip: backup-lama di temp).
 // Placeholder {{...}} diisi oleh src/app/cctv/page.tsx.
 export const LIVE_TEMPLATE = `<div class="live-app" id="liveApp">
     <!-- Full Viewport Map -->
@@ -193,6 +193,13 @@ export const LIVE_TEMPLATE = `<div class="live-app" id="liveApp">
                     <span>TikTok</span>
                 </a>
             </div>
+        </div>
+
+        <div class="info-section">
+            <a href="/admin" class="social-chip" style="width:max-content;">
+                <i class="fas fa-user-shield" aria-hidden="true"></i>
+                <span>Admin Panel</span>
+            </a>
         </div>
     </section>
 

@@ -100,6 +100,22 @@ model SiteSetting {
   value String
 }
 
+model LegacyProfile {
+  id          Int    @id
+  name        String
+  address     String @default("")
+  phone       String @default("")
+  email       String @default("")
+  logo        String @default("")
+  description String @default("")
+  timeZone    String @default("")
+}
+
+model VisitStat {
+  key   String @id
+  value Int
+}
+
 model AccessLog {
   id        String   @id @default(cuid())
   userId    String?

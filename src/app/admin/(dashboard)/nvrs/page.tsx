@@ -215,7 +215,7 @@ export default function AdminNvrsPage() {
         </Alert>
       ) : null}
 
-      <section className="glass-card overflow-hidden">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         {loading ? (
           <div className="p-10">
             <LoadingSpinner label="Memuat daftar NVR..." />
@@ -253,7 +253,7 @@ export default function AdminNvrsPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-sm">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.03] text-xs uppercase tracking-wide text-slate-400">
+                <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <th scope="col" className="px-4 py-3 font-medium sm:px-5">
                     NVR
                   </th>
@@ -281,26 +281,26 @@ export default function AdminNvrsPage() {
                   return (
                     <tr
                       key={nvr.id}
-                      className="border-b border-white/5 align-top last:border-0 hover:bg-white/[0.03]"
+                      className="border-b border-slate-100 align-top last:border-0 hover:bg-slate-50"
                     >
                       <td className="px-4 py-3 sm:px-5">
-                        <p className="font-medium text-slate-100">{nvr.name}</p>
+                        <p className="font-medium text-slate-900">{nvr.name}</p>
                         {nvr.rtspBaseMasked ? (
                           <p className="mt-0.5 max-w-xs truncate font-mono text-[11px] text-slate-500">
                             {nvr.rtspBaseMasked}
                           </p>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-300">
+                      <td className="px-4 py-3 font-mono text-xs text-slate-700">
                         {nvr.host}:{nvr.port}
                       </td>
                       <td className="px-4 py-3">
                         <BrandBadge brand={nvr.brand} />
                       </td>
-                      <td className="px-4 py-3 text-slate-300">{nvr.username}</td>
+                      <td className="px-4 py-3 text-slate-700">{nvr.username}</td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex items-center gap-1.5 text-slate-300">
-                          <Camera className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1.5 text-slate-700">
+                          <Camera className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                           {cameraCount}
                         </span>
                       </td>
@@ -394,14 +394,14 @@ export default function AdminNvrsPage() {
         description={
           <>
             <p>
-              NVR <span className="font-semibold text-slate-100">{deleteTarget?.name ?? ""}</span>{" "}
+              NVR <span className="font-semibold text-slate-900">{deleteTarget?.name ?? ""}</span>{" "}
               akan dihapus permanen.
             </p>
             <p className="mt-2">
               {deleteCameraCount > 0 ? (
                 <>
                   Sebanyak{" "}
-                  <span className="font-semibold text-red-300">{deleteCameraCount} kamera</span> yang
+                  <span className="font-semibold text-red-600">{deleteCameraCount} kamera</span> yang
                   terhubung ke NVR ini juga akan ikut terhapus beserta path MediaMTX-nya.
                 </>
               ) : (

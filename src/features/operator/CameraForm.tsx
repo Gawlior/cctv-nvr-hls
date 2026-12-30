@@ -270,7 +270,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
 
   if (initializing) {
     return (
-      <div className="glass-card p-10">
+      <div className="rounded-2xl border border-slate-200 bg-white p-10 shadow-sm">
         <LoadingSpinner label={mode === "edit" ? "Memuat data kamera..." : "Menyiapkan formulir..."} />
       </div>
     );
@@ -278,7 +278,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
 
   if (loadError) {
     return (
-      <div className="glass-card space-y-4 p-6">
+      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <Alert tone="error" title="Gagal memuat data kamera">
           {loadError}
         </Alert>
@@ -323,7 +323,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
           Belum ada NVR terdaftar.{" "}
           <Link
             href="/admin/nvrs"
-            className="font-semibold underline decoration-accent/60 underline-offset-2 hover:text-accent"
+            className="font-semibold text-blue-600 underline decoration-blue-500/40 underline-offset-2 hover:text-blue-700"
           >
             Tambahkan NVR terlebih dahulu
           </Link>{" "}
@@ -331,9 +331,9 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
         </Alert>
       ) : null}
 
-      <section className="glass-card p-5 sm:p-6">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-300">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-900">
             Informasi Kamera
           </h2>
           <p className="mt-1 text-xs text-slate-500">
@@ -344,7 +344,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label htmlFor="camera-name" className="label-base">
-              Nama Kamera <span className="text-red-400">*</span>
+              Nama Kamera <span className="text-red-600">*</span>
             </label>
             <input
               id="camera-name"
@@ -361,7 +361,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
               className={inputClass(fieldErrors.name)}
             />
             {fieldErrors.name ? (
-              <p id="camera-name-error" className="mt-1.5 text-xs text-red-400">
+              <p id="camera-name-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.name}
               </p>
             ) : null}
@@ -387,7 +387,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
               className={cn(inputClass(fieldErrors.slug), "font-mono text-xs")}
             />
             {fieldErrors.slug ? (
-              <p id="camera-slug-error" className="mt-1.5 text-xs text-red-400">
+              <p id="camera-slug-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.slug}
               </p>
             ) : (
@@ -416,7 +416,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
               className={cn(inputClass(fieldErrors.description), "resize-y")}
             />
             {fieldErrors.description ? (
-              <p id="camera-description-error" className="mt-1.5 text-xs text-red-400">
+              <p id="camera-description-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.description}
               </p>
             ) : null}
@@ -464,7 +464,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
               className={inputClass(fieldErrors.sortOrder)}
             />
             {fieldErrors.sortOrder ? (
-              <p id="camera-sort-order-error" className="mt-1.5 text-xs text-red-400">
+              <p id="camera-sort-order-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.sortOrder}
               </p>
             ) : (
@@ -476,9 +476,9 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
         </div>
       </section>
 
-      <section className="glass-card p-5 sm:p-6">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-300">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-900">
             Sumber Stream
           </h2>
           <p className="mt-1 text-xs text-slate-500">
@@ -489,7 +489,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label htmlFor="camera-nvr" className="label-base">
-              NVR <span className="text-red-400">*</span>
+              NVR <span className="text-red-600">*</span>
             </label>
             <select
               id="camera-nvr"
@@ -512,7 +512,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
               ))}
             </select>
             {fieldErrors.nvrId ? (
-              <p id="camera-nvr-error" className="mt-1.5 text-xs text-red-400">
+              <p id="camera-nvr-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.nvrId}
               </p>
             ) : null}
@@ -520,7 +520,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
 
           <div>
             <label htmlFor="camera-channel" className="label-base">
-              Channel <span className="text-red-400">*</span>
+              Channel <span className="text-red-600">*</span>
             </label>
             <input
               id="camera-channel"
@@ -538,7 +538,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
               className={inputClass(fieldErrors.channel)}
             />
             {fieldErrors.channel ? (
-              <p id="camera-channel-error" className="mt-1.5 text-xs text-red-400">
+              <p id="camera-channel-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.channel}
               </p>
             ) : (
@@ -586,7 +586,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
               className={cn(inputClass(fieldErrors.rtspUrl), "font-mono text-xs")}
             />
             {fieldErrors.rtspUrl ? (
-              <p id="camera-rtsp-error" className="mt-1.5 text-xs text-red-400">
+              <p id="camera-rtsp-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.rtspUrl}
               </p>
             ) : null}
@@ -594,21 +594,21 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
               {maskedRtsp ? (
                 <p>
                   URL RTSP saat ini:{" "}
-                  <span className="break-all font-mono text-slate-400">{maskedRtsp}</span>
+                  <span className="break-all font-mono text-slate-600">{maskedRtsp}</span>
                 </p>
               ) : null}
               <p>
                 Kosongkan untuk otomatis dari NVR. Isi hanya jika kamera memerlukan URL RTSP
-                khusus (diawali <code className="font-mono text-slate-400">rtsp://</code>).
+                khusus (diawali <code className="font-mono text-slate-600">rtsp://</code>).
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="glass-card p-5 sm:p-6">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-300">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-900">
             Lokasi &amp; Visibilitas
           </h2>
           <p className="mt-1 text-xs text-slate-500">
@@ -638,7 +638,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
               className={inputClass(fieldErrors.latitude)}
             />
             {fieldErrors.latitude ? (
-              <p id="camera-latitude-error" className="mt-1.5 text-xs text-red-400">
+              <p id="camera-latitude-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.latitude}
               </p>
             ) : null}
@@ -665,7 +665,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
               className={inputClass(fieldErrors.longitude)}
             />
             {fieldErrors.longitude ? (
-              <p id="camera-longitude-error" className="mt-1.5 text-xs text-red-400">
+              <p id="camera-longitude-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.longitude}
               </p>
             ) : null}
@@ -674,7 +674,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
           <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
             <label
               htmlFor="camera-is-public"
-              className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3.5 transition hover:border-white/20"
+              className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 transition hover:border-slate-300"
             >
               <input
                 id="camera-is-public"
@@ -683,13 +683,13 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
                 checked={form.isPublic}
                 onChange={(event) => updateField("isPublic", event.target.checked)}
                 disabled={submitting}
-                className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/20 bg-ink-950 accent-cyan-400 focus:ring-accent/40"
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 bg-white accent-blue-600 focus:ring-blue-500/40"
               />
               <span className="min-w-0">
-                <span className="block text-sm font-medium text-slate-100">
+                <span className="block text-sm font-medium text-slate-900">
                   Tampilkan di portal publik
                 </span>
-                <span className="mt-0.5 block text-xs text-slate-400">
+                <span className="mt-0.5 block text-xs text-slate-600">
                   Kamera publik dapat dilihat tanpa login bila berstatus aktif.
                 </span>
               </span>
@@ -697,7 +697,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
 
             <label
               htmlFor="camera-is-active"
-              className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3.5 transition hover:border-white/20"
+              className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 transition hover:border-slate-300"
             >
               <input
                 id="camera-is-active"
@@ -706,11 +706,11 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
                 checked={form.isActive}
                 onChange={(event) => updateField("isActive", event.target.checked)}
                 disabled={submitting}
-                className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/20 bg-ink-950 accent-cyan-400 focus:ring-accent/40"
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 bg-white accent-blue-600 focus:ring-blue-500/40"
               />
               <span className="min-w-0">
-                <span className="block text-sm font-medium text-slate-100">Aktifkan kamera</span>
-                <span className="mt-0.5 block text-xs text-slate-400">
+                <span className="block text-sm font-medium text-slate-900">Aktifkan kamera</span>
+                <span className="mt-0.5 block text-xs text-slate-600">
                   Kamera nonaktif tidak ditampilkan ke publik dan stream tidak dibuka.
                 </span>
               </span>

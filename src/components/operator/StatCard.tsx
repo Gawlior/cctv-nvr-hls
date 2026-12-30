@@ -4,12 +4,12 @@ import { cn } from "@/lib/utils";
 export type StatTone = "cyan" | "emerald" | "rose" | "amber" | "slate" | "sky";
 
 const TONE_STYLES: Record<StatTone, { iconBox: string; value: string }> = {
-  cyan: { iconBox: "border-accent/25 bg-accent/10 text-accent", value: "text-slate-50" },
-  emerald: { iconBox: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300", value: "text-emerald-300" },
-  rose: { iconBox: "border-red-500/25 bg-red-500/10 text-red-300", value: "text-red-300" },
-  amber: { iconBox: "border-amber-500/25 bg-amber-500/10 text-amber-300", value: "text-amber-300" },
-  slate: { iconBox: "border-white/10 bg-white/5 text-slate-300", value: "text-slate-100" },
-  sky: { iconBox: "border-sky-500/25 bg-sky-500/10 text-sky-300", value: "text-sky-300" },
+  cyan: { iconBox: "border-blue-200 bg-blue-50 text-blue-600", value: "text-slate-900" },
+  emerald: { iconBox: "border-emerald-200 bg-emerald-50 text-emerald-600", value: "text-emerald-700" },
+  rose: { iconBox: "border-red-200 bg-red-50 text-red-600", value: "text-red-600" },
+  amber: { iconBox: "border-amber-200 bg-amber-50 text-amber-600", value: "text-amber-600" },
+  slate: { iconBox: "border-slate-200 bg-slate-50 text-slate-500", value: "text-slate-900" },
+  sky: { iconBox: "border-sky-200 bg-sky-50 text-sky-600", value: "text-sky-600" },
 };
 
 export interface StatCardProps {
@@ -24,11 +24,16 @@ export interface StatCardProps {
 export function StatCard({ label, value, icon: Icon, hint, tone = "cyan", className }: StatCardProps) {
   const styles = TONE_STYLES[tone];
   return (
-    <div className={cn("glass-card flex items-start justify-between gap-4 p-4 sm:p-5", className)}>
+    <div
+      className={cn(
+        "flex items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5",
+        className,
+      )}
+    >
       <div className="min-w-0">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
         <p className={cn("mt-2 text-3xl font-bold leading-none tracking-tight", styles.value)}>{value}</p>
-        {hint ? <p className="mt-2 text-xs text-slate-400">{hint}</p> : null}
+        {hint ? <p className="mt-2 text-xs text-slate-500">{hint}</p> : null}
       </div>
       <div
         className={cn(

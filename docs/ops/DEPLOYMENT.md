@@ -7,16 +7,16 @@ Dokumen ini untuk deployment produksi **single instance** dengan **SQLite** (tan
 ```
                   Internet / Browser publik
                              |
-          80/443 TCP (HTTP/HTTPS)        8889/udp (media WebRTC/ICE)
-                             |                      |
-                     +-------v--------+             |
-                     |     caddy      |             |
-                     |  reverse proxy |             |
-                     +-------+--------+             |
-                             | app:3000             |
-                     +-------v--------+     +-------v--------+
+                   80/443 TCP (HTTP/HTTPS)
+                             |
+                     +-------v--------+
+                     |     caddy      |
+                     |  reverse proxy |
+                     +-------+--------+
+                             | app:3000
+                     +-------v--------+     +----------------+
                      |      app       |---->|    mediamtx    |
-                     | Next.js + API  |proxy|  WebRTC / HLS  |
+                     | Next.js + API  |proxy|   HLS fMP4     |
                      +---+---------+--+     +-------+--------+
                          |         |                ^ RTSP TCP (NVR)
                 SQLite   |         | volume        |
@@ -27,8 +27,8 @@ Dokumen ini untuk deployment produksi **single instance** dengan **SQLite** (tan
                                               NVR / kamera CCTV
 ```
 
-- Browser hanya mengakses Caddy (80/443). Halaman publik Next `/cctv` memakai HLS fMP4 same-origin yang diproxy app (`/api/public/stream/<slug>/hls`, status `/api/public/streams/status`); `GET /` redirect ke `/cctv`. Login admin di `/auth` (`/admin/login` redirect ke `/auth`).
-- WHEP/WebRTC tidak dipakai UI/app: endpoint proxy WHEP sudah dihapus. Config MediaMTX WebRTC (termasuk publish **UDP 8889**) dipertahankan tapi tidak dipakai; `8889/tcp` tidak dipublish.
+- Browser hanya mengakses Caddy (80/443). Aplikasi adalah Next.js tunggal: halaman publik `/cctv` dan live admin `/admin/live` memakai HLS fMP4 same-origin yang diproxy app (`/api/public/stream/<slug>/hls`, status `/api/public/streams/status`); `GET /` redirect ke `/cctv`. Login admin di `/auth` (`/admin/login` redirect ke `/auth`); panel admin tema terang di `/admin/*` (Dashboard Monitoring, Daftar CCTV, Live CCTV, Group Wilayah, WiFi Gratis, Kamera, NVR, Pengaturan, Profile Perusahaan, User Management, Audit).
+- WebRTC tidak dipakai UI/app: endpoint proxy WebRTC sudah dihapus. Config MediaMTX WebRTC (termasuk **UDP 8889**) dipertahankan tapi tidak dipakai; `8889/tcp` tidak dipublish.
 - SQLite disimpan di volume/file; hanya **satu instance app** yang menulis DB.
 - Control API (9997), HLS langsung (8888), dan RTSP (8554) hanya loopback/internal.
 
@@ -57,7 +57,6 @@ File infrastruktur utama:
 | 22 | TCP | IP admin | SSH |
 | 80 | TCP | publik | Caddy (HTTP challenge/redirect) |
 | 443 | TCP | publik | Caddy (HTTPS) |
-| 8889 | **UDP** | publik | MediaMTX media WebRTC/ICE (**wajib**) |
 
 **Jangan buka** `8889/tcp`, `9997`, `8888`, `8554` ke publik. Tidak ada database server/port 3306.
 
@@ -67,11 +66,10 @@ sudo ufw default allow outgoing
 sudo ufw allow 22/tcp
 sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
-sudo ufw allow 8889/udp
 sudo ufw enable
 ```
 
-> UI/app hanya memakai HLS lewat 80/443; UDP 8889 terbuka hanya relevan bila config MediaMTX WebRTC dipakai manual (tidak dipakai UI/app).
+> UI/app hanya memakai HLS lewat 80/443. UDP 8889 tidak perlu dibuka; hanya relevan bila config MediaMTX WebRTC dipakai manual (tidak dipakai UI/app).
 
 ## 4. Konfigurasi `.env` produksi
 
@@ -88,7 +86,7 @@ CREDENTIAL_ENCRYPTION_KEY="<base64 32 byte>"
 NEXT_PUBLIC_APP_URL="https://cctv.example.go.id"
 NODE_ENV="production"
 
-# Kandidat ICE WebRTC: IP publik/domain server (wajib bisa dijangkau browser)
+# Opsional: kandidat ICE WebRTC (tidak dipakai UI/app; HLS berjalan lewat Caddy)
 MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS="203.0.113.10"
 
 SITE_ADDRESS="cctv.example.go.id"
@@ -109,7 +107,7 @@ APP_IMAGE="portal-cctv-app:2026-12-29"
 Catatan:
 - `SEED_DEMO=false` di produksi. Seed akan **menolak** password admin default/pendek dan `SEED_DEMO=true` bila `NODE_ENV=production`.
 - `CREDENTIAL_ENCRYPTION_KEY` wajib base64 32 byte atau hex 64 karakter. Kehilangan key = kredensial NVR tidak bisa didekripsi.
-- `MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS` diisi IP publik/domain; **bukan** `127.0.0.1` atau IP container `172.x`.
+- `MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS` opsional; bila diisi, gunakan IP publik/LAN host (**bukan** `127.0.0.1` atau IP container `172.x`). UI/app memakai HLS sehingga tidak memerlukannya.
 - Pin image di produksi (`MEDIAMTX_IMAGE`, `APP_IMAGE`) agar reproducible dan mudah rollback.
 
 ## 5. Deploy pertama kali (Docker, Linux)
@@ -138,8 +136,8 @@ curl -fsS https://cctv.example.go.id/api/health
 Catatan:
 - `tools` memakai target `builder`; jalankan ulang `docker compose --profile tools build` setelah mengubah schema/seed.
 - Database berada di volume `sqlite_data`; **jangan** `docker compose down -v` di produksi karena menghapus data.
-- Data legacy untuk halaman publik `/cctv` diimpor dari dump MySQL lama via `npx tsx scripts/import-legacy-cctv.ts` (default `cctv-frontend/u936013138_cctv.sql`, di-ignore): 15 grup, 34 CCTV (30 aktif), 7 WiFi; 18 kamera terpetakan ke slug portal, 12 masih URL lama. Jalankan di container `tools` bila dump tersedia di image/volume.
-- Setelah deploy, login di `/auth` (`/admin/login` redirect ke `/auth`) lalu segera ganti password admin lewat menu **Manajemen User**.
+- Data legacy untuk halaman publik `/cctv` diimpor **opsional** dari dump MySQL lama via `npx tsx scripts/import-legacy-cctv.ts <path-dump.sql>` (dump SQL lama sudah dihapus dari repo; path wajib argumen). `LegacyCctv` hanya berisi 18 kamera ber-slug portal (12 kamera lama tanpa slug dihapus); setelah import `GET /api/admin/legacy/stats` melaporkan `totalCctv=18`. Jalankan di container `tools` bila dump tersedia di image/volume.
+- Setelah deploy, login di `/auth` (`/admin/login` redirect ke `/auth`) lalu segera ganti password admin lewat menu **User Management**.
 - MediaMTX path disinkronkan otomatis oleh app saat startup dan tiap ±60 detik.
 
 ## 6. Deploy native (Windows atau Linux tanpa Docker)
@@ -297,9 +295,9 @@ curl -fsS https://cctv.example.go.id/api/health
 ## 13. Checklist go-live
 
 - [ ] DNS/domain + HTTPS aktif, 80/443 terbuka.
-- [ ] Firewall: hanya 80/tcp, 443/tcp, 8889/udp (dan SSH terbatas) terbuka; 8889/tcp, 9997, 8888, 8554 tertutup dari publik.
+- [ ] Firewall: hanya 80/tcp, 443/tcp (dan SSH terbatas) terbuka; 8889/tcp+udp, 9997, 8888, 8554 tertutup dari publik.
 - [ ] `.env` permission 600; `JWT_SECRET`, `CREDENTIAL_ENCRYPTION_KEY`, password admin kuat; `SEED_DEMO=false`.
-- [ ] `MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS` berisi IP publik/domain server.
+- [ ] `MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS` opsional (hanya bila config WebRTC MediaMTX dipakai manual; UI/app memakai HLS).
 - [ ] `MEDIAMTX_IMAGE` dan `APP_IMAGE` di-pin.
 - [ ] `/api/health` → `"status":"ok"`, `"db":"ok"`; `docker compose ps` sehat.
 - [ ] `/` redirect ke `/cctv`; halaman publik `/cctv` + HLS same-origin diuji dari jaringan luar (HP/data seluler); login admin di `/auth` berhasil; data legacy terimpor.

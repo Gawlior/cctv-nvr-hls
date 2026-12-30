@@ -38,14 +38,14 @@ export function ConfirmDialog({
           className={cn(
             "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border",
             tone === "danger"
-              ? "border-red-500/30 bg-red-500/10 text-red-300"
-              : "border-accent/30 bg-accent/10 text-accent",
+              ? "border-red-200 bg-red-50 text-red-600"
+              : "border-blue-200 bg-blue-50 text-blue-600",
           )}
           aria-hidden="true"
         >
           <AlertTriangle className="h-5 w-5" />
         </div>
-        <div className="min-w-0 flex-1 text-sm leading-relaxed text-slate-300">{description}</div>
+        <div className="min-w-0 flex-1 text-sm leading-relaxed text-slate-700">{description}</div>
       </div>
 
       {error ? (

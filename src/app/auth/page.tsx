@@ -61,24 +61,24 @@ export default function AuthLoginPage() {
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10">
       <div
-        className="pointer-events-none absolute -top-32 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-accent/10 blur-3xl"
+        className="pointer-events-none absolute -top-32 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-blue-500/10 blur-3xl"
         aria-hidden="true"
       />
 
       <div className="relative w-full max-w-md">
-        <div className="glass-card p-6 sm:p-8">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl sm:p-8">
           <div className="mb-6 flex flex-col items-center text-center">
             <div
-              className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-accent/30 bg-accent/10 text-accent shadow-glow"
+              className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-600"
               aria-hidden="true"
             >
               <ShieldCheck className="h-7 w-7" />
             </div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-600">
               Portal CCTV Publik
             </p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-50">Masuk Panel Operator</h1>
-            <p className="mt-2 text-sm text-slate-400">
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Masuk Panel Operator</h1>
+            <p className="mt-2 text-sm text-slate-500">
               Kelola kamera, NVR, dan pantau status stream dari satu tempat.
             </p>
           </div>
@@ -92,7 +92,7 @@ export default function AuthLoginPage() {
               </label>
               <div className="relative">
                 <Mail
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                   aria-hidden="true"
                 />
                 <input
@@ -116,7 +116,7 @@ export default function AuthLoginPage() {
               </label>
               <div className="relative">
                 <Lock
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                   aria-hidden="true"
                 />
                 <input
@@ -135,7 +135,7 @@ export default function AuthLoginPage() {
                   onClick={() => setShowPassword((value) => !value)}
                   aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
                   aria-pressed={showPassword}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -156,17 +156,17 @@ export default function AuthLoginPage() {
             </button>
           </form>
 
-          <p className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs leading-relaxed text-slate-400">
+          <p className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-500">
             Gunakan akun operator/admin yang dibuat oleh admin sistem. Kredensial awal
-            diatur lewat <span className="font-mono text-slate-300">SEED_ADMIN_*</span> di{" "}
-            <span className="font-mono text-slate-300">.env</span> dan wajib diganti sebelum produksi.
+            diatur lewat <span className="font-mono text-slate-700">SEED_ADMIN_*</span> di{" "}
+            <span className="font-mono text-slate-700">.env</span> dan wajib diganti sebelum produksi.
           </p>
         </div>
 
         <div className="mt-4 flex justify-center">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded text-sm text-slate-400 transition hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="inline-flex items-center gap-1.5 rounded text-sm text-slate-500 transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Kembali ke portal publik

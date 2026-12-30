@@ -158,8 +158,8 @@ function AuditManager() {
         </Alert>
       ) : null}
 
-      <section className="glass-card overflow-hidden">
-        <div className="border-b border-white/10 p-4 sm:p-5">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 p-4 sm:p-5">
           <form onSubmit={applyFilter} className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="min-w-0 flex-1">
               <label htmlFor="audit-action-filter" className="label-base">
@@ -207,9 +207,9 @@ function AuditManager() {
           </form>
 
           {actionFilter ? (
-            <p className="mt-3 text-xs text-slate-400">
+            <p className="mt-3 text-xs text-slate-500">
               Filter aktif:{" "}
-              <span className="badge border-accent/25 bg-accent/10 font-mono text-[11px] text-accent">
+              <span className="badge border-blue-200 bg-blue-50 font-mono text-[11px] text-blue-700">
                 {actionFilter}
               </span>
             </p>
@@ -260,7 +260,7 @@ function AuditManager() {
           <div className={cn("overflow-x-auto transition-opacity", loading ? "opacity-60" : "")}>
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.03] text-xs uppercase tracking-wide text-slate-400">
+                <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <th scope="col" className="px-4 py-3 font-medium sm:px-5">
                     Waktu
                   </th>
@@ -282,41 +282,41 @@ function AuditManager() {
                 {items.map((item) => (
                   <tr
                     key={item.id}
-                    className="border-b border-white/5 align-top last:border-0 hover:bg-white/[0.03]"
+                    className="border-b border-slate-100 align-top last:border-0 hover:bg-slate-50"
                   >
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-300 sm:px-5">
+                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:px-5">
                       {formatDateTime(item.createdAt)}
                     </td>
                     <td className="px-4 py-3">
                       {item.user ? (
                         <>
-                          <p className="text-slate-100">{item.user.email}</p>
+                          <p className="text-slate-900">{item.user.email}</p>
                           {item.user.name ? (
-                            <p className="mt-0.5 text-xs text-slate-400">{item.user.name}</p>
+                            <p className="mt-0.5 text-xs text-slate-500">{item.user.name}</p>
                           ) : null}
                         </>
                       ) : (
-                        <span className="italic text-slate-400">Sistem</span>
+                        <span className="italic text-slate-500">Sistem</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="badge border-accent/25 bg-accent/10 font-mono text-[11px] text-accent">
+                      <span className="badge border-blue-200 bg-blue-50 font-mono text-[11px] text-blue-700">
                         {item.action}
                       </span>
                     </td>
                     <td className="px-4 py-3">
                       {item.resource ? (
                         <span
-                          className="font-mono text-xs text-slate-300"
+                          className="font-mono text-xs text-slate-700"
                           title={item.resource}
                         >
                           {truncate(item.resource, 64)}
                         </span>
                       ) : (
-                        <span className="text-slate-500">-</span>
+                        <span className="text-slate-400">-</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-300 sm:px-5">
+                    <td className="px-4 py-3 font-mono text-xs text-slate-700 sm:px-5">
                       {item.ip || "-"}
                     </td>
                   </tr>
@@ -327,11 +327,11 @@ function AuditManager() {
         )}
 
         {showFooter ? (
-          <div className="flex flex-col gap-3 border-t border-white/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <p className="text-xs text-slate-400" aria-live="polite">
-              Halaman <span className="font-medium text-slate-200">{page}</span> dari{" "}
-              <span className="font-medium text-slate-200">{totalPages}</span> (total{" "}
-              <span className="font-medium text-slate-200">{total}</span>)
+          <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <p className="text-xs text-slate-500" aria-live="polite">
+              Halaman <span className="font-medium text-slate-900">{page}</span> dari{" "}
+              <span className="font-medium text-slate-900">{totalPages}</span> (total{" "}
+              <span className="font-medium text-slate-900">{total}</span>)
             </p>
             <div className="flex items-center gap-2">
               <button

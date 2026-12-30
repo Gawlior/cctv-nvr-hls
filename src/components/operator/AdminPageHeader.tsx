@@ -20,11 +20,11 @@ export function AdminPageHeader({ title, description, breadcrumb, actions }: Adm
       <div className="min-w-0">
         {breadcrumb && breadcrumb.length > 0 ? (
           <nav aria-label="Breadcrumb" className="mb-2">
-            <ol className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+            <ol className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
               {breadcrumb.map((item, index) => (
                 <Fragment key={`${item.label}-${index}`}>
                   {index > 0 ? (
-                    <li aria-hidden="true" className="text-slate-600">
+                    <li aria-hidden="true" className="text-slate-400">
                       <ChevronRight className="h-3.5 w-3.5" />
                     </li>
                   ) : null}
@@ -32,12 +32,12 @@ export function AdminPageHeader({ title, description, breadcrumb, actions }: Adm
                     {item.href ? (
                       <Link
                         href={item.href}
-                        className="rounded transition hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="rounded transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
                       >
                         {item.label}
                       </Link>
                     ) : (
-                      <span aria-current="page" className="text-slate-300">
+                      <span aria-current="page" className="text-slate-700">
                         {item.label}
                       </span>
                     )}
@@ -47,8 +47,8 @@ export function AdminPageHeader({ title, description, breadcrumb, actions }: Adm
             </ol>
           </nav>
         ) : null}
-        <h1 className="truncate text-2xl font-bold tracking-tight text-slate-50">{title}</h1>
-        {description ? <p className="mt-1.5 max-w-2xl text-sm text-slate-400">{description}</p> : null}
+        <h1 className="truncate text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
+        {description ? <p className="mt-1.5 max-w-2xl text-sm text-slate-500">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2 sm:justify-end">{actions}</div> : null}
     </div>

@@ -59,7 +59,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm sm:items-center"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !closeDisabled) {
           onClose();
@@ -71,15 +71,18 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className={cn("glass-card relative my-auto w-full p-5 sm:p-6", SIZE_CLASSES[size])}
+        className={cn(
+          "relative my-auto w-full rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6",
+          SIZE_CLASSES[size],
+        )}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-lg font-semibold text-slate-50">
+            <h2 id={titleId} className="text-lg font-semibold text-slate-900">
               {title}
             </h2>
             {description ? (
-              <p id={descriptionId} className="mt-1 text-sm text-slate-400">
+              <p id={descriptionId} className="mt-1 text-sm text-slate-500">
                 {description}
               </p>
             ) : null}
@@ -89,7 +92,7 @@ export function Modal({
             onClick={onClose}
             disabled={closeDisabled}
             aria-label="Tutup dialog"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

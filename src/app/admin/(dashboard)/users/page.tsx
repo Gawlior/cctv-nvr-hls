@@ -176,7 +176,7 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
         </Alert>
       ) : null}
 
-      <section className="glass-card overflow-hidden">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         {loading ? (
           <div className="p-10">
             <LoadingSpinner label="Memuat daftar user..." />
@@ -214,7 +214,7 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.03] text-xs uppercase tracking-wide text-slate-400">
+                <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <th scope="col" className="px-4 py-3 font-medium sm:px-5">
                     Nama
                   </th>
@@ -238,25 +238,25 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
                   return (
                     <tr
                       key={user.id}
-                      className="border-b border-white/5 align-top last:border-0 hover:bg-white/[0.03]"
+                      className="border-b border-slate-100 align-top last:border-0 hover:bg-slate-50"
                     >
                       <td className="px-4 py-3 sm:px-5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-medium text-slate-100">
+                          <span className="font-medium text-slate-900">
                             {user.name?.trim() || "—"}
                           </span>
                           {isSelf ? (
-                            <span className="badge border-accent/30 bg-accent/10 text-accent">
+                            <span className="badge border-blue-200 bg-blue-50 text-blue-700">
                               Anda
                             </span>
                           ) : null}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-slate-300">{user.email}</td>
+                      <td className="px-4 py-3 text-slate-700">{user.email}</td>
                       <td className="px-4 py-3">
                         <RoleBadge role={user.role} />
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500">
                         {formatDateTime(user.createdAt)}
                       </td>
                       <td className="px-4 py-3 sm:px-5">
@@ -318,19 +318,19 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
           <>
             <p>
               Akun{" "}
-              <span className="font-semibold text-slate-100">
+              <span className="font-semibold text-slate-900">
                 {deleteTarget?.email ?? ""}
               </span>{" "}
               akan dihapus permanen dan tidak dapat login lagi.
             </p>
             {deleteTarget?.role === "admin" ? (
-              <p className="mt-2 text-amber-200/90">
+              <p className="mt-2 text-amber-700">
                 User ini adalah admin. Jika ia satu-satunya admin tersisa, penghapusan akan
                 ditolak oleh sistem.
               </p>
             ) : null}
             {deletingSelf ? (
-              <p className="mt-2 text-red-300">Anda tidak dapat menghapus akun sendiri.</p>
+              <p className="mt-2 text-red-600">Anda tidak dapat menghapus akun sendiri.</p>
             ) : null}
           </>
         }

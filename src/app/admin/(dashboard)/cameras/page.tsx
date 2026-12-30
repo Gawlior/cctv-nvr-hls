@@ -138,8 +138,8 @@ export default function AdminCamerasPage() {
         </Alert>
       ) : null}
 
-      <section className="glass-card overflow-hidden">
-        <div className="border-b border-white/10 p-4 sm:p-5">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 p-4 sm:p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="relative min-w-0 flex-1">
               <label htmlFor="camera-search" className="sr-only">
@@ -204,10 +204,10 @@ export default function AdminCamerasPage() {
             </div>
           </div>
 
-          <p className="mt-3 text-xs text-slate-400" aria-live="polite">
+          <p className="mt-3 text-xs text-slate-500" aria-live="polite">
             Menampilkan{" "}
-            <span className="font-medium text-slate-200">{filteredCameras.length}</span> dari{" "}
-            <span className="font-medium text-slate-200">{cameras.length}</span> kamera
+            <span className="font-medium text-slate-900">{filteredCameras.length}</span> dari{" "}
+            <span className="font-medium text-slate-900">{cameras.length}</span> kamera
             {hasActiveFilters ? " (terfilter)" : ""}.
           </p>
         </div>
@@ -262,7 +262,7 @@ export default function AdminCamerasPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[960px] text-left text-sm">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.03] text-xs uppercase tracking-wide text-slate-400">
+                <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <th scope="col" className="px-4 py-3 font-medium sm:px-5">
                     Kamera
                   </th>
@@ -290,11 +290,11 @@ export default function AdminCamerasPage() {
                 {filteredCameras.map((camera) => (
                   <tr
                     key={camera.id}
-                    className="border-b border-white/5 align-top last:border-0 hover:bg-white/[0.03]"
+                    className="border-b border-slate-100 align-top last:border-0 hover:bg-slate-50"
                   >
                     <td className="px-4 py-3 sm:px-5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-medium text-slate-100">{camera.name}</span>
+                        <span className="font-medium text-slate-900">{camera.name}</span>
                         {!camera.isActive ? <ActiveBadge isActive={false} /> : null}
                       </div>
                       {camera.slug ? (
@@ -303,16 +303,16 @@ export default function AdminCamerasPage() {
                         </p>
                       ) : null}
                       {camera.description ? (
-                        <p className="mt-0.5 line-clamp-2 max-w-xs text-xs text-slate-400">
+                        <p className="mt-0.5 line-clamp-2 max-w-xs text-xs text-slate-500">
                           {camera.description}
                         </p>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3 text-slate-300">
-                      {camera.nvrName ?? <span className="text-slate-500">-</span>}
+                    <td className="px-4 py-3 text-slate-700">
+                      {camera.nvrName ?? <span className="text-slate-400">-</span>}
                     </td>
-                    <td className="px-4 py-3 font-mono text-slate-300">{camera.channel}</td>
-                    <td className="px-4 py-3 text-slate-300">
+                    <td className="px-4 py-3 font-mono text-slate-700">{camera.channel}</td>
+                    <td className="px-4 py-3 text-slate-700">
                       {camera.streamType === "main" ? "Main Stream" : "Sub Stream"}
                     </td>
                     <td className="px-4 py-3">
@@ -370,7 +370,7 @@ export default function AdminCamerasPage() {
         description={
           <>
             Kamera{" "}
-            <span className="font-semibold text-slate-100">{deleteTarget?.name ?? ""}</span> akan
+            <span className="font-semibold text-slate-900">{deleteTarget?.name ?? ""}</span> akan
             dihapus permanen beserta path MediaMTX-nya. Tindakan ini tidak dapat dibatalkan.
           </>
         }

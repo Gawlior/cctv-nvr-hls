@@ -96,16 +96,17 @@ mediamtx .\infra\mediamtx\mediamtx.yml
 npm run dev
 ```
 
-Impor data legacy untuk halaman `/cctv` (default dump `cctv-frontend/u936013138_cctv.sql`, di-ignore; 15 grup, 34 CCTV/30 aktif, 7 WiFi):
+Impor data legacy untuk halaman `/cctv` **opsional** (hanya bila punya dump MySQL lama). Dump SQL lama sudah dihapus dari repo; path dump wajib diberikan sebagai argumen. `LegacyCctv` hanya menyimpan 18 kamera yang punya slug portal (12 kamera lama tanpa slug dihapus):
 
 ```powershell
-npx tsx scripts\import-legacy-cctv.ts
+npx tsx scripts\import-legacy-cctv.ts C:\path\ke\dump-lama.sql
 ```
 
 Buka:
 - Portal publik: <http://localhost:3000> → redirect ke <http://localhost:3000/cctv> (HLS + status same-origin, tanpa CORS)
 - Login operator/admin: <http://localhost:3000/auth> (`/admin/login` redirect ke `/auth`; tanpa sesi admin diarahkan ke `/auth`; setelah login → `/admin/*`)
-- Kredensial awal: `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` di `.env` (default `admin@example.com` / `admin12345`) — **ganti sebelum produksi** (menu Manajemen User).
+- Panel admin (tema terang): Dashboard Monitoring (`/admin`), Daftar CCTV (`/admin/legacy-cctv`), Live CCTV (`/admin/live`), Group Wilayah (`/admin/groups`), WiFi Gratis (`/admin/wifi`), Kamera (`/admin/cameras`), NVR (`/admin/nvrs`), Pengaturan (`/admin/settings`), Profile Perusahaan (`/admin/profile`), User Management (`/admin/users`), Audit (`/admin/audit`).
+- Kredensial awal: `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` di `.env` (default `admin@example.com` / `admin12345`) — **ganti sebelum produksi** (menu User Management).
 
 **Terminal 3 (opsional) — thumbnail:**
 
@@ -136,12 +137,12 @@ Invoke-RestMethod http://127.0.0.1:9997/v3/paths/list
 Get-Item .\prisma\dev.db | Select-Object FullName, Length, LastWriteTime
 ```
 
-Setelah login, buka menu **NVR** → tambah NVR (host/user/password/brand) → **Test Koneksi** (sekarang benar-benar login RTSP; gagal 401 berarti username/password/brand salah) → **Scan** untuk auto-detect channel kamera 1–N lalu impor sekaligus. Kamera juga bisa ditambah manual di menu **Kamera**. Backend otomatis membentuk URL RTSP dan mendaftarkan path ke MediaMTX.
+Setelah login, buka menu **NVR** → tambah NVR (host/user/password/brand) → **Test Koneksi** (sekarang benar-benar login RTSP; gagal 401 berarti username/password/brand salah) → **Scan** untuk auto-detect channel kamera 1–N lalu impor sekaligus. Kamera juga bisa ditambah manual di menu **Kamera**. Backend otomatis membentuk URL RTSP dan mendaftarkan path ke MediaMTX. Data legacy (grup, daftar CCTV, WiFi, pengaturan, profil) dikelola lewat menu **Group Wilayah**, **Daftar CCTV**, **WiFi Gratis**, **Pengaturan**, **Profile Perusahaan**; menu **Live CCTV** memutar stream langsung di admin.
 
 ## 5. HLS / WebRTC
 
-- Halaman `/cctv` memutar HLS fMP4 **same-origin** lewat proxy app (`/api/public/stream/<slug>/hls`) dan polling status same-origin (`/api/public/streams/status`), jadi jalan di `http://localhost:3000/cctv` maupun domain publik tanpa CORS.
-- Config native MediaMTX (WHEP/HTTP `8889/tcp`, HLS `8888`, API `9997` loopback; ICE UDP `0.0.0.0:8889`) tidak dihapus, tetapi UI/app **tidak lagi memakai WHEP/WebRTC**; endpoint proxy WHEP sudah dihapus. Firewall UDP 8889 tidak diperlukan untuk UI.
+- Halaman `/cctv` dan `/admin/live` (live CCTV langsung di admin, modal player HLS) memutar HLS fMP4 **same-origin** lewat proxy app (`/api/public/stream/<slug>/hls`) dan polling status same-origin (`/api/public/streams/status`), jadi jalan di `http://localhost:3000/cctv` maupun domain publik tanpa CORS.
+- Config native MediaMTX (HTTP `8889/tcp`, HLS `8888`, API `9997` loopback; ICE UDP `0.0.0.0:8889`) tidak dihapus, tetapi UI/app **tidak memakai WebRTC**; endpoint proxy WebRTC sudah dihapus. Firewall UDP 8889 tidak diperlukan untuk UI.
 - **Akses internet via Cloudflare Tunnel:** UDP tidak bisa lewat tunnel; semua host memakai HLS lewat proxy app. Pastikan sub-stream NVR memakai **H.264** agar kompatibel di semua perangkat (H.265 hanya jalan di perangkat yang mendukung HEVC).
 - Akses LAN (perangkat lain di Wi-Fi yang sama): buka `http://<IP_LAN_PC>:3000/cctv`; stream tetap lewat HLS proxy app di port 3000.
 
@@ -183,7 +184,7 @@ Invoke-RestMethod http://127.0.0.1:9997/v3/paths/list
 Pastikan terminal MediaMTX masih jalan dan YAML valid. Path kamera bersifat in-memory: aplikasi otomatis melakukan **resync** saat startup dan tiap ±60 detik (lihat log `[resync]`).
 
 ### Snapshotter / thumbnail
-- Endpoint thumbnail publik Next (`/api/public/cameras/<id>/thumbnail`) sudah dihapus; snapshotter bersifat opsional.
+- Endpoint thumbnail publik sudah dihapus; snapshotter bersifat opsional.
 - Pastikan `ffmpeg -version` jalan atau set `$env:FFMPEG_PATH`.
 - Snapshotter hanya mengambil dari kamera aktif; NVR/RTSP harus bisa dijangkau dari PC ini.
 - File muncul di `.\snapshots\<cameraId>.jpg`.

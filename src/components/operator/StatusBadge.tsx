@@ -5,17 +5,17 @@ import { BRAND_LABELS, cn } from "@/lib/utils";
 const STATUS_STYLES: Record<CameraStatus, { label: string; box: string; dot: string }> = {
   online: {
     label: "Online",
-    box: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-    dot: "bg-emerald-400",
+    box: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    dot: "bg-emerald-500",
   },
   offline: {
     label: "Offline",
-    box: "border-red-500/30 bg-red-500/10 text-red-300",
-    dot: "bg-red-400",
+    box: "border-red-200 bg-red-50 text-red-700",
+    dot: "bg-red-500",
   },
   unknown: {
     label: "Tidak diketahui",
-    box: "border-slate-500/30 bg-slate-500/10 text-slate-300",
+    box: "border-slate-200 bg-slate-50 text-slate-600",
     dot: "bg-slate-400",
   },
 };
@@ -41,8 +41,8 @@ export function RoleBadge({ role, className }: { role: Role | string; className?
       className={cn(
         "badge",
         isAdmin
-          ? "border-accent/30 bg-accent/10 text-accent"
-          : "border-sky-500/30 bg-sky-500/10 text-sky-300",
+          ? "border-blue-200 bg-blue-50 text-blue-700"
+          : "border-sky-200 bg-sky-50 text-sky-700",
         className,
       )}
     >
@@ -57,8 +57,8 @@ export function VisibilityBadge({ isPublic, className }: { isPublic: boolean; cl
       className={cn(
         "badge",
         isPublic
-          ? "border-accent/30 bg-accent/10 text-accent"
-          : "border-white/10 bg-white/5 text-slate-300",
+          ? "border-blue-200 bg-blue-50 text-blue-700"
+          : "border-slate-200 bg-slate-50 text-slate-600",
         className,
       )}
     >
@@ -78,8 +78,8 @@ export function ActiveBadge({ isActive, className }: { isActive: boolean; classN
       className={cn(
         "badge",
         isActive
-          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-          : "border-amber-500/30 bg-amber-500/10 text-amber-300",
+          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+          : "border-amber-200 bg-amber-50 text-amber-700",
         className,
       )}
     >
@@ -90,7 +90,7 @@ export function ActiveBadge({ isActive, className }: { isActive: boolean; classN
 
 export function BrandBadge({ brand, className }: { brand: string; className?: string }) {
   return (
-    <span className={cn("badge border-white/10 bg-white/5 text-slate-200", className)}>
+    <span className={cn("badge border-slate-200 bg-slate-50 text-slate-700", className)}>
       {BRAND_LABELS[brand] ?? brand}
     </span>
   );

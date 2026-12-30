@@ -55,8 +55,8 @@ export default function AdminDashboardLayout({ children }: { children: ReactNode
 
   if (status === "error") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-ink-950 px-4">
-        <div className="glass-card w-full max-w-md p-6">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <Alert tone="error" title="Gagal memeriksa sesi">
             {error ?? "Terjadi kesalahan saat menghubungi server."}
           </Alert>

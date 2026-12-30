@@ -18,11 +18,11 @@ dikembalikan di body login (`data.token`) agar mudah diuji.
 | GET | `/api/public/stream/:id-atau-slug/hls/:dir/:file` | Proxy HLS bersarang (mis. `video/seg.m4s`) |
 | OPTIONS | `/api/public/*` | Preflight CORS (204). Hanya untuk origin di allowlist |
 
-Endpoint publik Next lama **sudah dihapus**: `GET /api/public/cameras`, `GET /api/public/cameras/:id`, `GET /api/public/cameras/:id/thumbnail`, `POST/DELETE /api/public/stream/:id/whep` (WebRTC WHEP). Endpoint publik yang tersisa hanya proxy HLS (`/api/public/stream/<id-atau-slug>/hls` + subpath) dan `GET /api/public/streams/status`.
+Endpoint publik lama (katalog kamera, thumbnail, proxy WebRTC) **sudah dihapus**. Endpoint publik yang tersisa hanya proxy HLS (`/api/public/stream/<id-atau-slug>/hls` + subpath) dan `GET /api/public/streams/status`.
 
 Halaman:
 - `GET /` → redirect `GET /cctv`.
-- `GET /cctv` → tampilan publik 1:1 view PHP lama; URL stream kamera portal relatif `/api/public/stream/<slug>/hls`, status same-origin `/api/public/streams/status`.
+- `GET /cctv` → tampilan publik 1:1 view lama; URL stream kamera portal relatif `/api/public/stream/<slug>/hls`, status same-origin `/api/public/streams/status`.
 - `GET /auth` → halaman login admin; `GET /admin/login` → redirect `/auth`; setelah login → `/admin/*`; tanpa sesi admin diarahkan ke `/auth`.
 - `GET /grid`, `GET /cameras/:id` → redirect `/cctv` (route publik Next lama).
 
@@ -31,8 +31,8 @@ Catatan stream:
 - Endpoint stream hanya melayani kamera dengan `isPublic=true && isActive=true`.
 - Proxy HLS meneruskan query allowlist saja, urutan deterministik: `session` (regex `^[A-Za-z0-9._-]{1,128}$`, wajib untuk playlist turunan & segmen MediaMTX), lalu `_HLS_msn` (integer >= 0), `_HLS_part` (integer >= 0), `_HLS_skip` (`YES`|`NO`|`v2`). Tiga parameter terakhir dipertahankan demi kompatibilitas MediaMTX meski LL-HLS sudah dinonaktifkan (`hlsVariant: fmp4`). Query lain (mis. `token`, `foo`) dibuang.
 - Playlist master/turunan di-rewrite ke path proxy, termasuk atribut `URI="..."` pada `#EXT-X-MAP`, `#EXT-X-MEDIA`, `#EXT-X-KEY`, `#EXT-X-PART`, `#EXT-X-PRELOAD-HINT`, `#EXT-X-RENDITION-REPORT`, dll. Query pada URI relatif dipertahankan.
-- Proxy WHEP (`POST/DELETE /api/public/stream/:id/whep`) sudah dihapus; MediaMTX WebRTC config tetap ada tapi UI/app tidak memakai WHEP.
-- Player `/cctv`: HLS fMP4 same-origin (`lowLatencyMode: false`) lewat URL relatif `/api/public/stream/<slug>/hls`, jadi tidak butuh CORS di localhost maupun domain publik. LL-HLS sudah dinonaktifkan.
+- Proxy WebRTC lama sudah dihapus; config MediaMTX WebRTC tetap ada tapi UI/app tidak memakainya.
+- Player `/cctv` dan modal player `/admin/live`: HLS fMP4 same-origin (`lowLatencyMode: false`) lewat URL relatif `/api/public/stream/<slug>/hls`, jadi tidak butuh CORS di localhost maupun domain publik. LL-HLS sudah dinonaktifkan.
 
 ### Status kamera realtime
 
@@ -66,14 +66,14 @@ Respons sukses (`200`, envelope `{ "data": ... }`):
 - Rate limit: 600 request / 60 detik per IP; header `X-RateLimit-Limit`, `X-RateLimit-Remaining`,
   `X-RateLimit-Reset`, `Cache-Control: no-store`; `429 RATE_LIMITED` + `Retry-After` bila lewat.
 - CORS: mengikuti middleware `/api/public/*` (allowlist `CORS_ALLOWED_ORIGINS`).
-- Polling disarankan tiap 5 detik dari frontend PHP. Kamera dengan status `unknown`/tidak ada di
+- Polling disarankan tiap 5 detik dari klien polling (halaman `/cctv`). Kamera dengan status `unknown`/tidak ada di
   `items` perlakukan sebagai belum diketahui (jangan dianggap offline).
 
 ### CORS (lintas-origin)
 
-Semua endpoint `/api/public/*` yang tersisa (`/api/public/streams/status`, proxy HLS master/turunan/init/segmen, termasuk respons error 404/429) bisa dipanggil lintas-origin sesuai allowlist, agar frontend PHP lama di origin lain dapat memuat HLS dari portal ini. Halaman Next `/cctv` memakai URL relatif same-origin sehingga tidak butuh CORS.
+Semua endpoint `/api/public/*` yang tersisa (`/api/public/streams/status`, proxy HLS master/turunan/init/segmen, termasuk respons error 404/429) bisa dipanggil lintas-origin sesuai allowlist, bila ada klien API dari origin lain. Halaman Next `/cctv` dan `/admin/live` memakai URL relatif same-origin sehingga tidak butuh CORS.
 
-- Env `CORS_ALLOWED_ORIGINS`: daftar origin dipisah koma, contoh `CORS_ALLOWED_ORIGINS="https://cctv.saranganvision.com"`. Tulis origin persis (`skema://host[:port]`); path seperti `/cctv` bukan bagian origin. Kosong/tidak ada → tidak ada header `Access-Control-Allow-Origin`. Wildcard `*` tidak didukung.
+- Env `CORS_ALLOWED_ORIGINS`: daftar origin dipisah koma, contoh `CORS_ALLOWED_ORIGINS="https://portal.example.go.id"`. Tulis origin persis (`skema://host[:port]`); path seperti `/cctv` bukan bagian origin. Kosong/tidak ada → tidak ada header `Access-Control-Allow-Origin`. Wildcard `*` tidak didukung.
 - Origin diizinkan: respons berisi `Access-Control-Allow-Origin: <origin persis>` + `Vary: Origin`. Tanpa `Access-Control-Allow-Credentials` (tidak butuh cookie).
 - Preflight `OPTIONS`: `204` dengan `Access-Control-Allow-Methods: GET,HEAD,OPTIONS`, `Access-Control-Allow-Headers: Content-Type, Range, Accept, Origin`, `Access-Control-Max-Age: 86400`, plus ACAO+Vary.
 - Origin asing/tidak ada header `Origin` → tanpa `Access-Control-Allow-Origin` (browser memblokir); `Vary: Origin` tetap diset. Middleware hanya aktif di `/api/public/:path*`; path `/api/*` lain (auth, operator, admin) tidak mendapat CORS.
@@ -114,6 +114,27 @@ Semua endpoint `/api/public/*` yang tersisa (`/api/public/streams/status`, proxy
 | PUT | `/api/users/:id` | partial `UserInput` | Update user (password opsional) |
 | DELETE | `/api/users/:id` | — | Hapus user (tidak boleh menghapus diri sendiri) |
 | GET | `/api/audit-logs` | `page`, `pageSize`, `action`, `userId` | `{ items, total, page, pageSize }` |
+
+## Admin/Operator — data legacy & live (butuh login; role `admin`/`operator`)
+
+| Method | Endpoint | Body/Query | Deskripsi |
+|---|---|---|---|
+| GET | `/api/admin/legacy/stats` | — | Ringkasan dashboard -> `{ totalCctv, activeCctv, inactiveCctv, groups, wifiActive, visitsToday, visits30d, visitsTotal }`. Setelah cleanup `totalCctv=18` |
+| GET | `/api/admin/legacy-cctv` | — | List 18 kamera legacy ber-slug (`LegacyCctv[]`) |
+| PUT | `/api/admin/legacy-cctv/:id` | partial `{ name, groupId, groupName, address, latitude, longitude, isActive, sortOrder }` | Update kamera legacy; `groupId` harus ada (nama grup disinkronkan) |
+| GET | `/api/admin/groups` | — | List grup wilayah (`LegacyGroup[]`) |
+| POST | `/api/admin/groups` | `{ name, cabangId?, sortOrder? }` | Tambah grup (id = max+1) |
+| PUT | `/api/admin/groups/:id` | partial `{ name, cabangId, sortOrder }` | Update grup |
+| DELETE | `/api/admin/groups/:id` | — | Hapus grup (409 `CONFLICT` bila masih dipakai CCTV) |
+| GET | `/api/admin/wifi` | — | List titik WiFi (`WifiSpot[]`) |
+| POST | `/api/admin/wifi` | `{ name, ssid?, password?, address?, latitude, longitude }` | Tambah titik WiFi (id = max+1) |
+| PUT | `/api/admin/wifi/:id` | partial `WifiInput` | Update titik WiFi |
+| DELETE | `/api/admin/wifi/:id` | — | Hapus titik WiFi |
+| GET | `/api/admin/settings` | — | `{ nm, running_text }` dari `SiteSetting` |
+| PUT | `/api/admin/settings` | partial `{ nm, running_text }` | Upsert pengaturan situs |
+| GET | `/api/admin/profile` | — | Profil perusahaan (`LegacyProfile`) |
+| PUT | `/api/admin/profile` | partial `{ name, address, phone, email, logo, description, timeZone }` | Simpan profil perusahaan |
+| GET | `/api/admin/live-cameras` | — | Kamera publik aktif ber-slug + status prober -> `{ items: [{ id, slug, name, status, hlsUrl }], ts, stale }`; `hlsUrl` = `/api/public/stream/<slug>/hls` untuk modal player HLS di `/admin/live` |
 
 ## Kode error standar
 

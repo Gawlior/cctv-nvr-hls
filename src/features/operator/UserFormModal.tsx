@@ -190,7 +190,7 @@ export function UserFormModal({ open, user, onClose, onSaved }: UserFormModalPro
             className={inputClass(fieldErrors.name)}
           />
           {fieldErrors.name ? (
-            <p id="user-name-error" className="mt-1.5 text-xs text-red-400">
+            <p id="user-name-error" className="mt-1.5 text-xs text-red-600">
               {fieldErrors.name}
             </p>
           ) : null}
@@ -198,7 +198,7 @@ export function UserFormModal({ open, user, onClose, onSaved }: UserFormModalPro
 
         <div>
           <label htmlFor="user-email" className="label-base">
-            Email <span className="text-red-400">*</span>
+            Email <span className="text-red-600">*</span>
           </label>
           <input
             id="user-email"
@@ -215,7 +215,7 @@ export function UserFormModal({ open, user, onClose, onSaved }: UserFormModalPro
             className={inputClass(fieldErrors.email)}
           />
           {fieldErrors.email ? (
-            <p id="user-email-error" className="mt-1.5 text-xs text-red-400">
+            <p id="user-email-error" className="mt-1.5 text-xs text-red-600">
               {fieldErrors.email}
             </p>
           ) : null}
@@ -223,7 +223,7 @@ export function UserFormModal({ open, user, onClose, onSaved }: UserFormModalPro
 
         <div>
           <label htmlFor="user-password" className="label-base">
-            Password {isEdit ? "(opsional)" : <span className="text-red-400">*</span>}
+            Password {isEdit ? "(opsional)" : <span className="text-red-600">*</span>}
           </label>
           <div className="relative">
             <input
@@ -246,7 +246,7 @@ export function UserFormModal({ open, user, onClose, onSaved }: UserFormModalPro
               onClick={() => setShowPassword((value) => !value)}
               aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
               aria-pressed={showPassword}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -256,7 +256,7 @@ export function UserFormModal({ open, user, onClose, onSaved }: UserFormModalPro
             </button>
           </div>
           {fieldErrors.password ? (
-            <p id="user-password-error" className="mt-1.5 text-xs text-red-400">
+            <p id="user-password-error" className="mt-1.5 text-xs text-red-600">
               {fieldErrors.password}
             </p>
           ) : (
@@ -288,7 +288,7 @@ export function UserFormModal({ open, user, onClose, onSaved }: UserFormModalPro
             <option value="admin">Admin — akses penuh termasuk user &amp; log akses</option>
           </select>
           {fieldErrors.role ? (
-            <p id="user-role-error" className="mt-1.5 text-xs text-red-400">
+            <p id="user-role-error" className="mt-1.5 text-xs text-red-600">
               {fieldErrors.role}
             </p>
           ) : (
@@ -298,7 +298,7 @@ export function UserFormModal({ open, user, onClose, onSaved }: UserFormModalPro
           )}
         </div>
 
-        <div className="flex flex-col-reverse gap-2 border-t border-white/10 pt-4 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
           <button type="button" className="btn-secondary" onClick={onClose} disabled={submitting}>
             Batal
           </button>

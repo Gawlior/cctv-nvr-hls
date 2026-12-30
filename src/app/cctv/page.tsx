@@ -39,22 +39,27 @@ const DEFAULT_RUNNING_TEXT =
 
 export default async function CctvLegacyPage() {
   const [cctvRows, groupRows, wifiRows, settingRows] = await Promise.all([
-    prisma.legacyCctv.findMany({ where: { isActive: true }, orderBy: { id: "asc" } }),
+    prisma.legacyCctv.findMany({
+      where: { isActive: true, portalSlug: { not: null } },
+      orderBy: { id: "asc" },
+    }),
     prisma.legacyGroup.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
     prisma.wifiSpot.findMany({ orderBy: { id: "asc" } }),
     prisma.siteSetting.findMany(),
   ]);
 
-  const cctv: LiveCctvItem[] = cctvRows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    groupId: row.groupId,
-    group: row.groupName,
-    address: row.address,
-    lat: row.latitude,
-    lng: row.longitude,
-    url: normalizePortalUrl(row.url),
-  }));
+  const cctv: LiveCctvItem[] = cctvRows
+    .filter((row) => row.portalSlug !== null && row.url.startsWith("/api/public/stream/"))
+    .map((row) => ({
+      id: row.id,
+      name: row.name,
+      groupId: row.groupId,
+      group: row.groupName,
+      address: row.address,
+      lat: row.latitude,
+      lng: row.longitude,
+      url: normalizePortalUrl(row.url),
+    }));
   const wifi: LiveWifiItem[] = wifiRows.map((row) => ({
     id: row.id,
     name: row.name,

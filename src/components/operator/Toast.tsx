@@ -13,15 +13,15 @@ export interface ToastState {
 }
 
 const TONE_STYLES: Record<ToastTone, { box: string; icon: typeof Info }> = {
-  success: { box: "border-emerald-500/30 bg-emerald-950/90 text-emerald-100", icon: CheckCircle2 },
-  error: { box: "border-red-500/30 bg-red-950/90 text-red-100", icon: AlertCircle },
-  info: { box: "border-sky-500/30 bg-sky-950/90 text-sky-100", icon: Info },
+  success: { box: "border-emerald-200 bg-emerald-50 text-emerald-800", icon: CheckCircle2 },
+  error: { box: "border-red-200 bg-red-50 text-red-800", icon: AlertCircle },
+  info: { box: "border-sky-200 bg-sky-50 text-sky-800", icon: Info },
 };
 
 const TONE_ICON: Record<ToastTone, string> = {
-  success: "text-emerald-300",
-  error: "text-red-300",
-  info: "text-sky-300",
+  success: "text-emerald-600",
+  error: "text-red-600",
+  info: "text-sky-600",
 };
 
 export interface ToastProps {
@@ -54,7 +54,7 @@ export function Toast({ toast, onDismiss, duration = 4500 }: ToastProps) {
     >
       <div
         className={cn(
-          "pointer-events-auto flex max-w-md items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-xl shadow-black/40 backdrop-blur",
+          "pointer-events-auto flex max-w-md items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg",
           styles.box,
         )}
       >
@@ -64,7 +64,7 @@ export function Toast({ toast, onDismiss, duration = 4500 }: ToastProps) {
           type="button"
           onClick={onDismiss}
           aria-label="Tutup notifikasi"
-          className="rounded p-0.5 opacity-70 transition hover:bg-white/10 hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+          className="rounded p-0.5 opacity-70 transition hover:bg-black/5 hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

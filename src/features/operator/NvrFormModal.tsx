@@ -233,7 +233,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label htmlFor="nvr-name" className="label-base">
-              Nama NVR <span className="text-red-400">*</span>
+              Nama NVR <span className="text-red-600">*</span>
             </label>
             <input
               id="nvr-name"
@@ -250,7 +250,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
               className={inputClass(fieldErrors.name)}
             />
             {fieldErrors.name ? (
-              <p id="nvr-name-error" className="mt-1.5 text-xs text-red-400">
+              <p id="nvr-name-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.name}
               </p>
             ) : null}
@@ -258,7 +258,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
 
           <div>
             <label htmlFor="nvr-host" className="label-base">
-              Host / IP <span className="text-red-400">*</span>
+              Host / IP <span className="text-red-600">*</span>
             </label>
             <input
               id="nvr-host"
@@ -275,7 +275,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
               className={cn(inputClass(fieldErrors.host), "font-mono text-xs")}
             />
             {fieldErrors.host ? (
-              <p id="nvr-host-error" className="mt-1.5 text-xs text-red-400">
+              <p id="nvr-host-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.host}
               </p>
             ) : null}
@@ -283,7 +283,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
 
           <div>
             <label htmlFor="nvr-port" className="label-base">
-              Port <span className="text-red-400">*</span>
+              Port <span className="text-red-600">*</span>
             </label>
             <input
               id="nvr-port"
@@ -301,7 +301,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
               className={inputClass(fieldErrors.port)}
             />
             {fieldErrors.port ? (
-              <p id="nvr-port-error" className="mt-1.5 text-xs text-red-400">
+              <p id="nvr-port-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.port}
               </p>
             ) : (
@@ -333,7 +333,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
 
           <div>
             <label htmlFor="nvr-username" className="label-base">
-              Username <span className="text-red-400">*</span>
+              Username <span className="text-red-600">*</span>
             </label>
             <input
               id="nvr-username"
@@ -349,7 +349,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
               className={inputClass(fieldErrors.username)}
             />
             {fieldErrors.username ? (
-              <p id="nvr-username-error" className="mt-1.5 text-xs text-red-400">
+              <p id="nvr-username-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.username}
               </p>
             ) : null}
@@ -357,7 +357,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
 
           <div className="sm:col-span-2">
             <label htmlFor="nvr-password" className="label-base">
-              Password {isEdit ? "(opsional)" : <span className="text-red-400">*</span>}
+              Password {isEdit ? "(opsional)" : <span className="text-red-600">*</span>}
             </label>
             <div className="relative">
               <input
@@ -380,7 +380,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
                 onClick={() => setShowPassword((value) => !value)}
                 aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
                 aria-pressed={showPassword}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -390,7 +390,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
               </button>
             </div>
             {fieldErrors.password ? (
-              <p id="nvr-password-error" className="mt-1.5 text-xs text-red-400">
+              <p id="nvr-password-error" className="mt-1.5 text-xs text-red-600">
                 {fieldErrors.password}
               </p>
             ) : (
@@ -410,20 +410,20 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
             className={cn(
               "rounded-xl border p-3.5 text-sm",
               testResult.authenticated
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                 : testResult.reachable
-                  ? "border-amber-500/30 bg-amber-500/10 text-amber-200"
-                  : "border-red-500/30 bg-red-500/10 text-red-200",
+                  ? "border-amber-200 bg-amber-50 text-amber-800"
+                  : "border-red-200 bg-red-50 text-red-800",
             )}
           >
             <div className="flex items-start gap-2.5">
               {testResult.authenticated ? (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
               ) : (
                 <XCircle
                   className={cn(
                     "mt-0.5 h-4 w-4 shrink-0",
-                    testResult.reachable ? "text-amber-300" : "text-red-300",
+                    testResult.reachable ? "text-amber-600" : "text-red-600",
                   )}
                   aria-hidden="true"
                 />
@@ -451,7 +451,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
                 type="button"
                 onClick={() => setTestResult(null)}
                 aria-label="Tutup hasil tes koneksi"
-                className="rounded p-0.5 opacity-70 transition hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+                className="rounded p-0.5 opacity-70 transition hover:bg-black/5 hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -459,7 +459,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
           </div>
         ) : null}
 
-        <div className="flex flex-col-reverse gap-2 border-t border-white/10 pt-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:items-center">
           <button
             type="button"
             className="btn-secondary sm:mr-auto"

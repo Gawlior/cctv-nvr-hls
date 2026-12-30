@@ -19,7 +19,7 @@ Jalur player saat ini:
 - Semua host (localhost, LAN, publik/tunnel) memakai **HLS fMP4** lewat proxy
   app (`lowLatencyMode: false`). Halaman Next `/cctv` memakai URL relatif
   same-origin `/api/public/stream/<slug>/hls` sehingga tidak butuh CORS.
-- UI/app tidak lagi memakai WHEP/WebRTC (endpoint proxy WHEP dihapus); config
+- UI/app tidak memakai WebRTC (endpoint proxy WebRTC lama dihapus); config
   WebRTC MediaMTX dipertahankan tapi tidak dipakai.
 
 LL-HLS (`hlsVariant: lowLatency`) sudah dinonaktifkan: blocking reload-nya
@@ -31,16 +31,16 @@ lain dibuang.
 H.264 tetap pilihan paling kompatibel; H.265/HEVC hanya berjalan bila
 browser/perangkat mendukung HEVC. Rekomendasi GOP NVR/kamera: 1 detik.
 
-## ADR-03 — WebRTC/WHEP (tidak dipakai UI; konfigurasi dipertahankan)
-Catatan historis: dulu backend mem-proxy WHEP lewat
-`/api/public/stream/:id/whep` dan hanya media ICE **UDP 8889** yang
-dipublikasikan ke host (`8889/tcp` tidak dipublish). Endpoint proxy WHEP sudah
-dihapus dan UI/app tidak lagi memakai WHEP; config MediaMTX WebRTC tidak
-dihapus. `MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS` / `MTX_WEBRTCADDITIONALHOSTS`
-masih ada di konfigurasi/env.
+## ADR-03 — WebRTC tidak dipakai UI; konfigurasi dipertahankan
+Catatan historis: dulu backend mem-proxy WebRTC lewat endpoint `/api/public/stream/:id/...`
+dan hanya media ICE **UDP 8889** yang dipublikasikan ke host (`8889/tcp` tidak
+dipublish). Endpoint proxy tersebut sudah dihapus dan UI/app tidak memakai
+WebRTC; config MediaMTX WebRTC tidak dihapus.
+`MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS` / `MTX_WEBRTCADDITIONALHOSTS` masih ada di
+konfigurasi/env.
 
 **Cloudflare Tunnel:** tunnel hanya meneruskan HTTP/HTTPS/WebSocket, bukan UDP.
-Semua host, termasuk frontend PHP lama, memakai HLS fMP4 lewat proxy HTTPS app.
+Semua host memakai HLS fMP4 lewat proxy HTTPS app.
 Produksi utama: Linux + Caddy.
 
 ## ADR-04 — Auth: JWT httpOnly cookie
@@ -69,25 +69,41 @@ Produksi: Linux (satu instance). Deliverable Windows: `scripts/setup.ps1`,
 Service `snapshotter` (Node script / container) menjalankan ffmpeg 1 frame dari
 sub-stream tiap interval (default 45 dtk), concurrency 3, resize lebar 480px,
 disimpan di `SNAPSHOT_DIR/<cameraId>.jpg`, di-cache 30–60 dtk. Endpoint publik
-thumbnail (`GET /api/public/cameras/:id/thumbnail`) sudah dihapus bersama
-halaman publik Next lama; snapshotter tetap ada sebagai layanan opsional.
+thumbnail sudah dihapus bersama halaman publik Next lama; snapshotter tetap
+ada sebagai layanan opsional.
 
-## ADR-09 — Halaman publik Next = tampilan 1:1 legacy + login `/auth`
+## ADR-09 — Aplikasi Next.js tunggal; halaman publik 1:1 legacy
+- **Next.js tunggal**: tidak ada frontend PHP terpisah. Artefak PHP lama
+  (folder frontend PHP, panduan integrasi PHP, arsip zip lama, dump SQL) sudah
+  dihapus dari repo/disk (backup arsip di folder temp).
 - `GET /` → redirect `GET /cctv`. Halaman `/cctv` adalah tampilan 1:1 dari
-  view PHP lama (`cctv-frontend/application/views/display/index_live_v2.php`)
-  memakai Next.js + data SQLite legacy (`LegacyGroup`, `LegacyCctv`,
-  `WifiSpot`, `SiteSetting`) yang diimpor via `npx tsx scripts/import-legacy-cctv.ts`
-  dari dump MySQL lama (default `cctv-frontend/u936013138_cctv.sql`, di-ignore).
-  Aset dari `public/cctv/assets/` (CSS live-modern, FontAwesome, gambar),
-  Leaflet + hls.js dari CDN, logika `public/cctv/assets/js/live-app.js`.
-- Data awal impor: 15 grup, 34 CCTV (30 aktif), 7 WiFi; 18 kamera terpetakan ke
-  slug portal, 12 kamera lama masih memakai URL lama.
+  view lama (`public/cctv/assets/` CSS live-modern, FontAwesome, gambar;
+  `src/app/cctv/live-template.ts`, `LiveAppLoader.tsx`; Leaflet + hls.js dari
+  CDN), memakai data SQLite legacy (`LegacyGroup`, `LegacyCctv`, `WifiSpot`,
+  `SiteSetting`, `LegacyProfile`, `VisitStat`).
+- Data legacy diimpor opsional via `npx tsx scripts/import-legacy-cctv.ts <path-dump.sql>`
+  (path dump wajib sebagai argumen; dump SQL lama sudah tidak ada di repo).
+  `LegacyCctv` hanya menyimpan **18 kamera yang punya slug portal**; 12 kamera
+  lama tanpa slug dihapus.
 - Login admin: `GET /auth`; `/admin/login` → redirect `/auth`; setelah login →
   `/admin/*`; tanpa sesi admin diarahkan ke `/auth`.
 - Fitur/halaman publik Next lama dihapus: `/grid` dan `/cameras/*` redirect ke
   `/cctv`; komponen `src/components/public/*`, `src/features/public/*`,
-  `src/features/player/*` dihapus; endpoint `GET /api/public/cameras`,
-  `/api/public/cameras/:id`, `/api/public/cameras/:id/thumbnail`,
-  `POST/DELETE /api/public/stream/:id/whep` dihapus.
-- `cctv-frontend/` disimpan sebagai arsip sumber 1:1 + file PHP; integrasi
-  hosting PHP lama tetap opsional dan langkahnya tetap valid.
+  `src/features/player/*` dihapus; endpoint publik lama (katalog kamera,
+  thumbnail, proxy WebRTC) dihapus.
+
+## ADR-10 — Panel admin tema terang + data legacy dikelola di admin
+- Panel admin `/admin` memakai tema terang (sidebar gelap, konten terang).
+- Menu: Dashboard Monitoring (`/admin`), Daftar CCTV (`/admin/legacy-cctv`),
+  Live CCTV (`/admin/live`), Group Wilayah (`/admin/groups`), WiFi Gratis
+  (`/admin/wifi`), Kamera (`/admin/cameras`), NVR (`/admin/nvrs`), Pengaturan
+  (`/admin/settings`), Profile Perusahaan (`/admin/profile`), User Management
+  (`/admin/users`), Audit (`/admin/audit`).
+- `/admin/live` memutar stream kamera portal langsung di admin (modal player
+  HLS) memakai `GET /api/admin/live-cameras` (status prober + `hlsUrl`).
+- Data legacy dikelola lewat API admin: `/api/admin/legacy/stats`,
+  `/api/admin/legacy-cctv` (+ `PUT :id`), `/api/admin/groups`, `/api/admin/wifi`,
+  `/api/admin/settings`, `/api/admin/profile`. Setelah cleanup,
+  `legacy/stats` melaporkan `totalCctv=18`.
+- Menu Domain Server dihapus dari panel admin (model & endpoint terkait
+  dibersihkan).
