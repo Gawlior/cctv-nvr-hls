@@ -220,7 +220,7 @@ export const LIVE_TEMPLATE = `<div class="live-app" id="liveApp">
             </div>
 
             <div class="video-stage" id="videoStage">
-                <video id="cctvVideo" autoplay muted playsinline controls></video>
+                <video id="cctvVideo" autoplay muted playsinline></video>
                 <div class="video-overlay" id="videoOverlay">
                     <div class="spinner" id="videoSpinner" aria-hidden="true"></div>
                     <p id="videoOverlayText">Menghubungkan ke siaran langsung...</p>

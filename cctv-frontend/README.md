@@ -5,6 +5,8 @@ Folder ini adalah salinan frontend PHP lama (CodeIgniter 3) yang dipasang di
 kamera, dan memutar video dari portal baru (`https://cctv.saranganvision.my.id`)
 memakai pemutar HLS di browser.
 
+> **Status terbaru:** portal Next sekarang menyajikan tampilan **`/cctv` versi 1:1** dari view PHP lama dengan aset dari `public/cctv/assets/` dan data legacy SQLite (impor via `npx tsx scripts/import-legacy-cctv.ts`). Tampilan Next `/cctv` memakai HLS same-origin relatif `/api/public/stream/<slug>/hls` + status same-origin `/api/public/streams/status` sehingga tanpa CORS. Folder `cctv-frontend/` tetap disimpan sebagai arsip sumber 1:1 + file PHP; langkah hosting PHP di bawah **opsional** dan tetap valid bila masih dipakai. Endpoint publik Next lama (termasuk `/api/public/cameras*`) sudah dihapus.
+
 > Sebelumnya folder ini bernama `cctv`. Nama di hosting dan URL `/cctv` tidak
 > berubah; hanya nama folder lokal yang diganti.
 
@@ -57,8 +59,8 @@ native (Safari), URL diputar langsung oleh browser.
 
 ### 2.3 Status kamera realtime (online/offline) di `index_live_v2.php`
 
-- Endpoint: `GET <origin-portal>/api/public/streams/status` (CORS aktif). Origin diambil dari URL stream masing-masing kamera (`new URL(url).origin`), tidak di-hardcode. `cameraId` diambil dari pola URL `.../api/public/stream/<cameraId>/hls`.
-- Respons: `{ ts: number|null, stale: boolean, items: { "<cameraId>": "online"|"offline"|"unknown" } }`.
+- Endpoint: `GET <origin-portal>/api/public/streams/status` (CORS aktif). Origin diambil dari URL stream masing-masing kamera (`new URL(url).origin`), tidak di-hardcode. `cameraId`/slug diambil dari pola URL `.../api/public/stream/<cameraId-atau-slug>/hls`.
+- Respons: envelope `{ data: { ts: number|null, stale: boolean, items: { "<cameraId-atau-slug>": "online"|"offline"|"unknown" } } }`; kode polling meng-unwrap `body.data`, dan `items` memuat alias `slug` (kunci = slug) sehingga URL slug ikut terbaca.
 - Polling tiap **5000 ms**, dijeda saat tab tidak aktif (`document.hidden`), `fetch` dibatalkan otomatis setelah **4000 ms** (`AbortController`).
 - Jika fetch gagal / rate-limit / timeout: status terakhir dipertahankan (tidak semua jadi offline). Sebelum data pertama ada, status = `unknown`.
 - Warna status: **hijau** = online, **merah** = offline, **abu-abu** = unknown. Kelas CSS: `cam-status-online`, `cam-status-offline`, `cam-status-unknown`.
@@ -77,7 +79,9 @@ native (Safari), URL diputar langsung oleh browser.
 3. Browser memuat master HLS dari portal, lalu hls.js mengambil playlist dan segmen video.
 4. Portal mengizinkan origin `https://cctv.saranganvision.com` lewat env `CORS_ALLOWED_ORIGINS` (tanpa `*`).
 
-## 4. Yang perlu diatur di hosting
+## 4. Yang perlu diatur di hosting (opsional — bila masih memakai hosting PHP lama)
+
+> Alternatif tanpa hosting: pakai halaman Next `/cctv` (1:1) yang sudah same-origin.
 
 1. Backup dulu file dan database hosting.
 2. Timpa dua file yang berubah di hosting:
@@ -90,7 +94,7 @@ native (Safari), URL diputar langsung oleh browser.
    - bersihkan sisa `file:///` (lihat `../docs/php-integration/sql/`).
 5. Pastikan portal baru sudah berjalan dan `.env`-nya berisi:
    `CORS_ALLOWED_ORIGINS="https://cctv.saranganvision.com"`
-6. Uji dari browser: buka `/cctv`, klik kamera, cek tab Network di developer tools — playlist dan segmen `/api/public/stream/.../hls/...` harus status 200, tidak ada `file:///`.
+6. Uji dari browser: buka `/cctv`, klik kamera, cek tab Network di developer tools — playlist dan segmen `/api/public/stream/.../hls/...` harus status 200, tidak ada `file:///`. Catatan: endpoint status kini mengembalikan envelope `{ data: ... }` (snippet meng-unwrap) dan `items` memuat alias `slug`.
 
 Contoh SQL yang mengubah semua kamera cabang 1 ke portal baru ada di
 `../docs/php-integration/sql/fix-option-a-template.sql` (uji di staging dulu).

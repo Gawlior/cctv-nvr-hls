@@ -1,18 +1,6 @@
-import type { CameraStreamLinks } from "@/lib/types";
-
 /** Deterministic MediaMTX path for a camera. */
 export function mediaMtxPath(cameraId: string): string {
   return `cam_${cameraId}`;
-}
-
-/** Relative stream URLs exposed by the backend proxy (same-origin). */
-export function cameraStreamLinks(cameraId: string): CameraStreamLinks {
-  const id = encodeURIComponent(cameraId);
-  return {
-    whepUrl: `/api/public/stream/${id}/whep`,
-    hlsUrl: `/api/public/stream/${id}/hls`,
-    path: mediaMtxPath(cameraId),
-  };
 }
 
 export const MEDIAMTX_INTERNAL = {

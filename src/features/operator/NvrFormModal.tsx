@@ -145,7 +145,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
       setTestResult(result);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace("/admin/login");
+        router.replace("/auth");
         return;
       }
       setTestResult({
@@ -192,7 +192,7 @@ export function NvrFormModal({ open, nvr, onClose, onSaved }: NvrFormModalProps)
       onSaved(nvr ? "edit" : "create");
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace("/admin/login");
+        router.replace("/auth");
         return;
       }
       setSubmitting(false);

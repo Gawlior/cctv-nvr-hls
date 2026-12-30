@@ -13,24 +13,26 @@ dikembalikan di body login (`data.token`) agar mudah diuji.
 |---|---|---|
 | GET | `/api/health` | Health check aplikasi + status koneksi DB ringan |
 | GET | `/api/public/streams/status` | Status online/offline kamera publik aktif (prober RTSP worker) -> `{ ts, stale, items }` |
-| GET | `/api/public/cameras` | List kamera publik aktif. Query: `category`, `q`, `status` (`online`\|`offline`\|`all`), `page`, `pageSize`. Response: `{ items, total, page, pageSize }` atau array? -> `Paginated<CameraPublic>` |
-| GET | `/api/public/cameras/:id` | Detail kamera publik + `stream: { whepUrl, hlsUrl, path }` |
-| GET | `/api/public/cameras/:id/thumbnail` | JPEG thumbnail (cache 30–60 dtk). 404 jika belum ada |
-| POST | `/api/public/stream/:id/whep` | Proxy WHEP signaling. Body: SDP offer (`application/sdp`). Response 201: SDP answer (`application/sdp`) + header `Location` berisi URL sesi relatif |
-| DELETE | `/api/public/stream/:id/whep?session=<id>` | Tutup sesi WHEP |
-| GET | `/api/public/stream/:id/hls` | Proxy HLS master playlist (rewrite URI ke `/api/public/stream/:id/hls/...`) |
-| GET | `/api/public/stream/:id/hls/:file` | Proxy HLS playlist/segmen (query `session` + `_HLS_*` diteruskan ke MediaMTX) |
-| GET | `/api/public/stream/:id/hls/:dir/:file` | Proxy HLS bersarang (mis. `video/seg.m4s`) |
+| GET | `/api/public/stream/:id-atau-slug/hls` | Proxy HLS master playlist (rewrite URI ke `/api/public/stream/:id/hls/...`) |
+| GET | `/api/public/stream/:id-atau-slug/hls/:file` | Proxy HLS playlist/segmen (query `session` + `_HLS_*` diteruskan ke MediaMTX) |
+| GET | `/api/public/stream/:id-atau-slug/hls/:dir/:file` | Proxy HLS bersarang (mis. `video/seg.m4s`) |
 | OPTIONS | `/api/public/*` | Preflight CORS (204). Hanya untuk origin di allowlist |
+
+Endpoint publik Next lama **sudah dihapus**: `GET /api/public/cameras`, `GET /api/public/cameras/:id`, `GET /api/public/cameras/:id/thumbnail`, `POST/DELETE /api/public/stream/:id/whep` (WebRTC WHEP). Endpoint publik yang tersisa hanya proxy HLS (`/api/public/stream/<id-atau-slug>/hls` + subpath) dan `GET /api/public/streams/status`.
+
+Halaman:
+- `GET /` → redirect `GET /cctv`.
+- `GET /cctv` → tampilan publik 1:1 view PHP lama; URL stream kamera portal relatif `/api/public/stream/<slug>/hls`, status same-origin `/api/public/streams/status`.
+- `GET /auth` → halaman login admin; `GET /admin/login` → redirect `/auth`; setelah login → `/admin/*`; tanpa sesi admin diarahkan ke `/auth`.
+- `GET /grid`, `GET /cameras/:id` → redirect `/cctv` (route publik Next lama).
 
 Catatan stream:
 - Path MediaMTX = `cam_<cameraId>`.
 - Endpoint stream hanya melayani kamera dengan `isPublic=true && isActive=true`.
-- Proxy WHEP meneruskan ke `MEDIAMTX_WEBRTC_URL/<path>/whep`; `Location` dari MediaMTX dipetakan ke endpoint proxy.
 - Proxy HLS meneruskan query allowlist saja, urutan deterministik: `session` (regex `^[A-Za-z0-9._-]{1,128}$`, wajib untuk playlist turunan & segmen MediaMTX), lalu `_HLS_msn` (integer >= 0), `_HLS_part` (integer >= 0), `_HLS_skip` (`YES`|`NO`|`v2`). Tiga parameter terakhir dipertahankan demi kompatibilitas MediaMTX meski LL-HLS sudah dinonaktifkan (`hlsVariant: fmp4`). Query lain (mis. `token`, `foo`) dibuang.
 - Playlist master/turunan di-rewrite ke path proxy, termasuk atribut `URI="..."` pada `#EXT-X-MAP`, `#EXT-X-MEDIA`, `#EXT-X-KEY`, `#EXT-X-PART`, `#EXT-X-PRELOAD-HINT`, `#EXT-X-RENDITION-REPORT`, dll. Query pada URI relatif dipertahankan.
-- Player memakai `stream.whepUrl` dan `stream.hlsUrl` dari detail kamera.
-- Mode pemutaran otomatis: hostname lokal/LAN → WebRTC dulu → fallback HLS fMP4; hostname publik/Cloudflare Tunnel → HLS fMP4 langsung (tanpa WebRTC) karena UDP tidak lewat tunnel. LL-HLS sudah dinonaktifkan.
+- Proxy WHEP (`POST/DELETE /api/public/stream/:id/whep`) sudah dihapus; MediaMTX WebRTC config tetap ada tapi UI/app tidak memakai WHEP.
+- Player `/cctv`: HLS fMP4 same-origin (`lowLatencyMode: false`) lewat URL relatif `/api/public/stream/<slug>/hls`, jadi tidak butuh CORS di localhost maupun domain publik. LL-HLS sudah dinonaktifkan.
 
 ### Status kamera realtime
 
@@ -48,6 +50,7 @@ Respons sukses (`200`, envelope `{ "data": ... }`):
     "stale": false,
     "items": {
       "clx123cameraid": "online",
+      "s4-pasar-sayur": "online",
       "clx456cameraid": "offline"
     }
   }
@@ -56,7 +59,7 @@ Respons sukses (`200`, envelope `{ "data": ... }`):
 
 - `ts`: epoch milidetik siklus probe terakhir yang selesai; `null` bila belum pernah selesai.
 - `stale`: `true` bila `ts` null atau lebih dari 45 detik sejak siklus terakhir selesai.
-- `items`: map `cameraId -> "online" | "offline" | "unknown"`, hanya kamera `isActive && isPublic`.
+- `items`: map `cameraId -> "online" | "offline" | "unknown"`, hanya kamera `isActive && isPublic`. Kamera yang punya slug juga disertakan dengan alias `slug` (kunci = slug, status sama), agar polling yang memakai URL slug cocok.
   - `online`: DESCRIBE RTSP berhasil (200 OK, termasuk Digest/Basic auth).
   - `offline`: gagal koneksi/timeout/auth/path; detail error tidak diekspos di respons publik.
   - `unknown`: kamera belum selesai dicek (worker baru mulai/belum ada siklus) atau belum ada di map.
@@ -68,7 +71,7 @@ Respons sukses (`200`, envelope `{ "data": ... }`):
 
 ### CORS (lintas-origin)
 
-Semua endpoint `/api/public/*` (kamera, thumbnail, WHEP, proxy HLS master/turunan/init/segmen, termasuk respons error 404/429) bisa dipanggil lintas-origin sesuai allowlist, agar frontend PHP lama di origin lain dapat memuat HLS dari portal ini.
+Semua endpoint `/api/public/*` yang tersisa (`/api/public/streams/status`, proxy HLS master/turunan/init/segmen, termasuk respons error 404/429) bisa dipanggil lintas-origin sesuai allowlist, agar frontend PHP lama di origin lain dapat memuat HLS dari portal ini. Halaman Next `/cctv` memakai URL relatif same-origin sehingga tidak butuh CORS.
 
 - Env `CORS_ALLOWED_ORIGINS`: daftar origin dipisah koma, contoh `CORS_ALLOWED_ORIGINS="https://cctv.saranganvision.com"`. Tulis origin persis (`skema://host[:port]`); path seperti `/cctv` bukan bagian origin. Kosong/tidak ada → tidak ada header `Access-Control-Allow-Origin`. Wildcard `*` tidak didukung.
 - Origin diizinkan: respons berisi `Access-Control-Allow-Origin: <origin persis>` + `Vary: Origin`. Tanpa `Access-Control-Allow-Credentials` (tidak butuh cookie).

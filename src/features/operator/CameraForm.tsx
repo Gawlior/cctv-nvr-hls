@@ -144,7 +144,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
         result.reason.status === 401,
     );
     if (unauthorized) {
-      router.replace("/admin/login");
+      router.replace("/auth");
       return;
     }
 
@@ -253,7 +253,7 @@ export function CameraForm({ mode, cameraId }: CameraFormProps) {
       router.push("/admin/cameras");
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace("/admin/login");
+        router.replace("/auth");
         return;
       }
       setSubmitting(false);

@@ -25,19 +25,8 @@ export interface CameraPublic {
   thumbnailUrl: string | null;
   sortOrder: number;
   status?: CameraStatus;
-  /** Present only on detail endpoint */
-  stream?: CameraStreamLinks;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface CameraStreamLinks {
-  /** POST WHEP endpoint (relative) */
-  whepUrl: string;
-  /** HLS playlist endpoint (relative) */
-  hlsUrl: string;
-  /** MediaMTX path, e.g. cam_<id> */
-  path: string;
 }
 
 export type CameraStatus = "online" | "offline" | "unknown";

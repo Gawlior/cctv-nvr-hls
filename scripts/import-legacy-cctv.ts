@@ -14,7 +14,6 @@ import readline from "node:readline";
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
-const PORTAL_BASE = "https://cctv.saranganvision.my.id";
 
 // Mapping legacy id_cctv -> slug portal (18 kamera yang sudah cocok namanya).
 const SLUG_BY_LEGACY_ID: Record<number, string> = {
@@ -194,7 +193,7 @@ async function main() {
         address: (r.almt ?? "").trim(),
         latitude: num(r.latitude),
         longitude: num(r.longitude),
-        url: slug ? `${PORTAL_BASE}/api/public/stream/${slug}/hls` : legacyUrl,
+        url: slug ? `/api/public/stream/${slug}/hls` : legacyUrl,
         sortOrder: Number.isFinite(num(r.sort)) ? num(r.sort) : 0,
         isActive: r.stts === "1",
         portalSlug: slug ?? null,

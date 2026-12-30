@@ -4,7 +4,6 @@ import {
   cameraInputSchema,
   loginSchema,
   nvrInputSchema,
-  publicCameraQuerySchema,
   userCreateSchema,
 } from "@/lib/validation";
 
@@ -100,7 +99,6 @@ describe("validation schemas", () => {
   });
 
   it("applies pagination defaults", () => {
-    expect(publicCameraQuerySchema.parse({}).pageSize).toBe(50);
     expect(auditQuerySchema.parse({}).pageSize).toBe(20);
   });
 });

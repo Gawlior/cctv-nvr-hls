@@ -1,7 +1,8 @@
 // Status kamera realtime untuk application/views/display/index_live_v2.php
 // Backend: GET <origin-portal>/api/public/streams/status
-//   -> { ts: number|null, stale: boolean, items: { "<cameraId>": "online"|"offline"|"unknown" } }
-// cameraId diambil dari URL stream .../api/public/stream/<cameraId>/hls; origin ikut URL tsb.
+//   -> envelope { data: { ts: number|null, stale: boolean, items: { "<cameraId-atau-slug>": "online"|"offline"|"unknown" } } }
+// Snippet meng-unwrap body.data; items juga memuat alias slug (kunci = slug) untuk URL stream slug.
+// cameraId diambil dari URL stream .../api/public/stream/<cameraId-atau-slug>/hls; origin ikut URL tsb.
 // Polling 5 dtk, jeda saat document.hidden, timeout fetch 4 dtk (AbortController).
 // Gagal / rate-limit: status terakhir dipertahankan; data awal = unknown (abu-abu).
 // Dipakai bareng: createPinIcon(type, isActive, status), updateMarkerStates(), renderList(),

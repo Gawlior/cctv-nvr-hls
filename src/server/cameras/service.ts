@@ -1,7 +1,7 @@
 import type { Camera, Nvr } from "@prisma/client";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { ApiError } from "@/lib/http";
-import { cameraStreamLinks, mediaMtxPath } from "@/lib/media";
+import { mediaMtxPath } from "@/lib/media";
 import { prisma } from "@/lib/prisma";
 import { buildRtspUrl, redactCredentials } from "@/lib/rtsp";
 import type { CameraAdmin, CameraPublic, CameraStatus } from "@/lib/types";
@@ -118,13 +118,6 @@ export function toCameraPublic(camera: Camera, snapshot: PathSnapshot): CameraPu
     status: getCameraStatus(mediaMtxPath(camera.id), snapshot),
     createdAt: camera.createdAt.toISOString(),
     updatedAt: camera.updatedAt.toISOString(),
-  };
-}
-
-export function toCameraPublicDetail(camera: Camera, snapshot: PathSnapshot): CameraPublic {
-  return {
-    ...toCameraPublic(camera, snapshot),
-    stream: cameraStreamLinks(camera.id),
   };
 }
 

@@ -75,7 +75,7 @@ export function NvrDiscoverModal({ open, nvr, onClose, onImported }: NvrDiscover
       setNames(nextNames);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace("/admin/login");
+        router.replace("/auth");
         return;
       }
       setError(errorMessage(err));
@@ -135,7 +135,7 @@ export function NvrDiscoverModal({ open, nvr, onClose, onImported }: NvrDiscover
         addedChannels.push(camera.channel);
       } catch (err) {
         if (err instanceof ApiClientError && err.status === 401) {
-          router.replace("/admin/login");
+          router.replace("/auth");
           return;
         }
         if (err instanceof ApiClientError && err.status === 409) {

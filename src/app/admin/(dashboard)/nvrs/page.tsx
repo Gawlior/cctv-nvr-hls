@@ -52,7 +52,7 @@ export default function AdminNvrsPage() {
         setError(null);
       } catch (err) {
         if (err instanceof ApiClientError && err.status === 401) {
-          router.replace("/admin/login");
+          router.replace("/auth");
           return;
         }
         setError(errorMessage(err));
@@ -105,7 +105,7 @@ export default function AdminNvrsPage() {
       setRowTest({ nvr, result });
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace("/admin/login");
+        router.replace("/auth");
         return;
       }
       setRowTest({
@@ -140,7 +140,7 @@ export default function AdminNvrsPage() {
       setDeleteTarget(null);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace("/admin/login");
+        router.replace("/auth");
         return;
       }
       setDeleteError(errorMessage(err));

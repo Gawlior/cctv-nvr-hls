@@ -27,8 +27,8 @@ Dokumen ini untuk deployment produksi **single instance** dengan **SQLite** (tan
                                               NVR / kamera CCTV
 ```
 
-- Browser hanya mengakses Caddy (80/443). Signaling WHEP & HLS diproxy app.
-- Media WebRTC mengalir lewat **UDP 8889** yang dipublish ke host. `8889/tcp` tidak dipublish agar WHEP/MediaMTX tidak bisa diakses langsung.
+- Browser hanya mengakses Caddy (80/443). Halaman publik Next `/cctv` memakai HLS fMP4 same-origin yang diproxy app (`/api/public/stream/<slug>/hls`, status `/api/public/streams/status`); `GET /` redirect ke `/cctv`. Login admin di `/auth` (`/admin/login` redirect ke `/auth`).
+- WHEP/WebRTC tidak dipakai UI/app: endpoint proxy WHEP sudah dihapus. Config MediaMTX WebRTC (termasuk publish **UDP 8889**) dipertahankan tapi tidak dipakai; `8889/tcp` tidak dipublish.
 - SQLite disimpan di volume/file; hanya **satu instance app** yang menulis DB.
 - Control API (9997), HLS langsung (8888), dan RTSP (8554) hanya loopback/internal.
 
@@ -71,7 +71,7 @@ sudo ufw allow 8889/udp
 sudo ufw enable
 ```
 
-> Bila hanya 80/443 yang dibuka, UI/API mungkin tampak normal dan HLS bisa jalan, tetapi video WebRTC tidak akan tampil (UDP terblokir).
+> UI/app hanya memakai HLS lewat 80/443; UDP 8889 terbuka hanya relevan bila config MediaMTX WebRTC dipakai manual (tidak dipakai UI/app).
 
 ## 4. Konfigurasi `.env` produksi
 
@@ -138,7 +138,8 @@ curl -fsS https://cctv.example.go.id/api/health
 Catatan:
 - `tools` memakai target `builder`; jalankan ulang `docker compose --profile tools build` setelah mengubah schema/seed.
 - Database berada di volume `sqlite_data`; **jangan** `docker compose down -v` di produksi karena menghapus data.
-- Setelah deploy, login di `/admin/login` lalu segera ganti password admin lewat menu **Manajemen User**.
+- Data legacy untuk halaman publik `/cctv` diimpor dari dump MySQL lama via `npx tsx scripts/import-legacy-cctv.ts` (default `cctv-frontend/u936013138_cctv.sql`, di-ignore): 15 grup, 34 CCTV (30 aktif), 7 WiFi; 18 kamera terpetakan ke slug portal, 12 masih URL lama. Jalankan di container `tools` bila dump tersedia di image/volume.
+- Setelah deploy, login di `/auth` (`/admin/login` redirect ke `/auth`) lalu segera ganti password admin lewat menu **Manajemen User**.
 - MediaMTX path disinkronkan otomatis oleh app saat startup dan tiap ±60 detik.
 
 ## 6. Deploy native (Windows atau Linux tanpa Docker)
@@ -289,7 +290,7 @@ curl -fsS https://cctv.example.go.id/api/health
 ## 12. Scaling & batas SQLite
 
 - SQLite cocok untuk **satu instance app**. Jangan jalankan dua container app/snapshotter yang menulis file DB yang sama dari host berbeda atau NFS.
-- Beban tulis rendah (CRUD, audit log), sedangkan beban baca API bisa dilayani SQLite dengan baik. Bottleneck 200 penonton ada di bandwidth, MediaMTX, dan WHEP signaling.
+- Beban tulis rendah (CRUD, audit log), sedangkan beban baca API bisa dilayani SQLite dengan baik. Bottleneck 200 penonton ada di bandwidth dan MediaMTX (HLS).
 - Bila perlu multi-instance/HA/penulisan audit tinggi: migrasikan ke database server seperti PostgreSQL (ubah `provider` Prisma + skema + migrasi data; ini upgrade path yang disengaja).
 - Optimasi penonton: gunakan **sub-stream** untuk publik, HLS di belakang CDN bila perlu, dan banyak instance edge MediaMTX untuk skala lebih besar.
 
@@ -301,7 +302,7 @@ curl -fsS https://cctv.example.go.id/api/health
 - [ ] `MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS` berisi IP publik/domain server.
 - [ ] `MEDIAMTX_IMAGE` dan `APP_IMAGE` di-pin.
 - [ ] `/api/health` → `"status":"ok"`, `"db":"ok"`; `docker compose ps` sehat.
-- [ ] WebRTC diuji dari jaringan luar (HP/data seluler); HLS fallback diuji; thumbnail muncul.
+- [ ] `/` redirect ke `/cctv`; halaman publik `/cctv` + HLS same-origin diuji dari jaringan luar (HP/data seluler); login admin di `/auth` berhasil; data legacy terimpor.
 - [ ] SQLite backup harian berjalan + offsite; restore pernah diuji.
 - [ ] Log `[resync]` bersih; monitoring disk, TLS, uptime aktif.
 - [ ] Password admin default sudah diganti.

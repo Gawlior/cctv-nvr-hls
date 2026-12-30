@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { fail, getClientIp, handleApiError } from "@/lib/http";
 import { MEDIAMTX_INTERNAL, mediaMtxPath } from "@/lib/media";
 import { applyRateLimitHeaders, checkRateLimit } from "@/server/rate-limit";
-import { findPublicActiveCamera } from "@/server/stream/camera";
+import { findPublicCameraByIdOrSlug } from "@/server/stream/camera";
 import {
   buildHlsUpstreamPath,
   isValidHlsSegments,
@@ -48,7 +48,7 @@ export async function GET(
       return res;
     }
 
-    const camera = await findPublicActiveCamera(params.id);
+    const camera = await findPublicCameraByIdOrSlug(params.id);
     if (!camera) return fail("Kamera tidak ditemukan", 404, "NOT_FOUND");
 
     const segments = params.path ?? [];

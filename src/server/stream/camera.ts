@@ -25,8 +25,3 @@ export async function findPublicCameraByIdOrSlug(
     select: { id: true, name: true, slug: true, isPublic: true, isActive: true },
   });
 }
-
-/** Backward-compatible alias used by stream/thumbnail routes. */
-export async function findPublicActiveCamera(id: string): Promise<PublicCameraRef | null> {
-  return findPublicCameraByIdOrSlug(id);
-}

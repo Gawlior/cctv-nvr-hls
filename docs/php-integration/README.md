@@ -1,5 +1,8 @@
 # Integrasi Frontend Lama (CodeIgniter 3) ke Portal CCTV Baru
 
+> **Status terbaru:** portal Next sekarang punya halaman publik **`/cctv` versi 1:1** dari view PHP lama (same-origin: HLS `/api/public/stream/<slug>/hls`, status `/api/public/streams/status`), dengan data legacy diimpor ke SQLite via `npx tsx scripts/import-legacy-cctv.ts` (15 grup, 34 CCTV/30 aktif, 7 WiFi; 18 kamera terpetakan ke slug portal, 12 masih URL lama). Folder `cctv-frontend/` tetap disimpan sebagai arsip sumber 1:1 + file PHP. Integrasi/hosting PHP di dokumen ini **opsional**; langkah hosting lama tetap valid bila masih dipakai.
+> Catatan: endpoint publik Next lama (`GET /api/public/cameras`, `/api/public/cameras/<id>`, `/api/public/cameras/<id>/thumbnail`, `POST/DELETE /api/public/stream/<id>/whep`) sudah dihapus. Endpoint publik yang tersisa: proxy HLS `/api/public/stream/<id-atau-slug>/hls` + subpath dan `GET /api/public/streams/status`.
+
 Tanggal analisis: 2026-12-29
 Sumber: `cctv.zip` (7597 file, diekstrak sementara ke `%TEMP%\opencode\cctv-php`), `prisma/dev.db` (lokal), kode portal di `src/`.
 Tidak ada akses ke database hosting, tidak ada perubahan pada `cctv.zip` / source hosting.
@@ -148,7 +151,7 @@ Data lokal `prisma/dev.db` (via SQLite read-only, tanpa kolom `rtspUrl`/kredensi
 
 - Total kamera: **20** (semua `isPublic=1`, `isActive=1`), 1 NVR (`brand=dahua`).
 - Semua `latitude` dan `longitude` **NULL**, `category` NULL.
-- Produksi disebut 23 kamera; 3 kamera tidak ada di `dev.db` lokal. Ambil daftar final dari `GET https://cctv.saranganvision.my.id/api/public/cameras?pageSize=100` (field `id`, `name`, `latitude`, `longitude`).
+- Produksi disebut 23 kamera; 3 kamera tidak ada di `dev.db` lokal. Ambil daftar final dari API admin portal (`GET /api/cameras`, butuh login) atau DB (`Camera`); endpoint publik `GET /api/public/cameras` sudah dihapus (catatan lama: dulu `GET https://cctv.saranganvision.my.id/api/public/cameras?pageSize=100`).
 - Nama kamera lama (`cctv.nm_cctv`) tidak tersedia di zip (dump hanya 2 kamera demo), jadi pasangan `legacy_id_cctv` harus diisi manual dengan mencocokkan nama/lokasi/channel.
 
 Template lengkap: `mapping-kamera.csv` (20 baris terisi + 3 baris slot kosong). Ringkas:
@@ -182,6 +185,7 @@ Status mapping dari dump `u936013138_cctv.sql` (2026-12-29):
 - Cabang 1: 34 kamera → **18 cocok** dipetakan ke slug portal (`sql/update-portal-2026-12.sql`), **12 aktif belum cocok** (id 7, 8, 13, 16, 17, 19, 20, 21, 22, 23, 26, 41), **4 nonaktif** dibiarkan.
 - Portal lokal baru punya 20 kamera; 12 kamera lama belum ada di portal (atau ambigu: id 41 `S3_Maospati` vs portal `s3-maospati-barat` & `s3-maospati-timur`).
 - Kamera yang belum dipetakan tetap memakai URL lama `server1..4.saranganvision.my.id/streamN/file.m3u8` sampai diputuskan: tambah ke portal + channel NVR, atau `stts=0`.
+- Status impor terbaru ke SQLite portal (`npx tsx scripts/import-legacy-cctv.ts`): 15 grup, 34 CCTV (30 aktif), 7 WiFi; 18 kamera terpetakan ke slug portal, 12 kamera lama masih URL lama.
 
 ---
 
@@ -222,7 +226,7 @@ Verifikasi cepat setelah tempel: buka `/cctv`, klik kamera, cek Network: playlis
 
 Ditambahkan juga (lihat `snippets/index_live_v2.statusPolling.js`):
 
-- Endpoint backend: `GET <origin-portal>/api/public/streams/status` (CORS aktif) → `{ ts: number|null, stale: boolean, items: { "<cameraId>": "online"|"offline"|"unknown" } }`. Origin diambil dari URL stream kamera (`new URL(url).origin`), `cameraId` dari segmen `/api/public/stream/<cameraId>/hls`; tidak ada domain yang di-hardcode.
+- Endpoint backend: `GET <origin-portal>/api/public/streams/status` (CORS aktif) → envelope `{ data: { ts: number|null, stale: boolean, items: { "<cameraId-atau-slug>": "online"|"offline"|"unknown" } } }`. Snippet melakukan unwrap `body.data` dan `items` kini memuat alias `slug` kamera (kunci = slug, status sama) sehingga URL slug cocok. Origin diambil dari URL stream kamera (`new URL(url).origin`), `cameraId` dari segmen `/api/public/stream/<cameraId>/hls`; tidak ada domain yang di-hardcode.
 - Polling tiap 5000 ms, jeda saat `document.hidden`, `AbortController` timeout 4000 ms; fetch gagal/rate-limit mempertahankan status terakhir; sebelum ada data → `unknown`.
 - Indikator: titik di daftar kamera (`.point-icon .cam-dot`), titik di marker peta (`.marker-status-dot`, gambar diredupkan bila offline, marker aktif tidak rusak), dan badge di header modal kamera (`#modalCamStatus`, "Kamera Online/Offline/Unknown").
 - Kelas CSS: `cam-status-online` (hijau), `cam-status-offline` (merah), `cam-status-unknown` (abu-abu) di `cctv-frontend/assets/css/live-modern.css`.
@@ -279,6 +283,8 @@ Langkah:
 Kelebihan: perubahan data saja + 1 view; daftar kamera, nama, grup, koordinat, WiFi tetap dari DB lama. Kekurangan: data ganda (portal & DB lama), koordinat/nama tidak sinkron otomatis, mapping manual 23 baris.
 
 ### Opsi B — PHP fetch ke `/api/public/cameras` portal (sinkron daftar kamera/koordinat)
+
+> **Usang:** `GET /api/public/cameras` sudah dihapus dari portal Next. Opsi ini hanya berlaku bila memakai versi portal lama; untuk arsitektur terbaru pakai tampilan Next `/cctv` 1:1 (data legacy SQLite) atau Opsi A.
 
 Langkah:
 
@@ -350,7 +356,7 @@ Kelebihan: satu sumber data (portal), nama/koordinat/status ikut tersinkron. Kek
 
 ### Rekomendasi
 
-**Opsi A sekarang** (perubahan data + patch JS, risiko rendah, cocok dengan arsitektur view yang ada), lalu **Opsi B** setelah koordinat 23 kamera terisi di portal dan mapping grup selesai. Jangan jalankan keduanya sekaligus; Opsi B menggantikan `CCTV_DATA` dari portal sehingga hasil Opsi A hanya menjadi fallback.
+**Opsi A sekarang** (perubahan data + patch JS, risiko rendah, cocok dengan arsitektur view yang ada). **Opsi B tidak tersedia di portal Next terbaru** karena `GET /api/public/cameras` sudah dihapus; halaman Next `/cctv` kini memakai data legacy SQLite. Jangan jalankan keduanya sekaligus.
 
 ---
 
@@ -370,7 +376,7 @@ Kelebihan: satu sumber data (portal), nama/koordinat/status ikut tersinkron. Kek
 ## 7. Langkah penerapan untuk user (ringkas, berurutan)
 
 1. Backup DB lama dan file PHP lama (`application/views/display/index_live_v2.php`, opsional `index_leaflet.php`).
-2. Siapkan daftar final 23 kamera dari portal (`GET /api/public/cameras?pageSize=100`) dan query kamera DB lama (`id_cctv`, `nm_cctv`, `url_directory`, `latitude`, `longitude`, `stts`, `id_group`, tanpa `url_rtsp`).
+2. Siapkan daftar final 23 kamera dari portal (API admin `GET /api/cameras` atau DB; `GET /api/public/cameras` sudah dihapus) dan query kamera DB lama (`id_cctv`, `nm_cctv`, `url_directory`, `latitude`, `longitude`, `stts`, `id_group`, tanpa `url_rtsp`).
 3. Isi `mapping-kamera.csv` (23 baris) dan cocokkan nama/lokasi.
 4. Diagnosis DB dengan `sql/diagnose-url.sql`; temukan `domain.nm`/`url_directory` yang menyebabkan `file:///`.
 5. Terapkan `sql/fix-option-a-template.sql` di staging, verifikasi URL = `https://cctv.saranganvision.my.id/api/public/stream/<cameraId>/hls`, lalu terapkan ke produksi dengan backup + transaksi.

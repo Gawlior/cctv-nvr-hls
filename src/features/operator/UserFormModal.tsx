@@ -128,7 +128,7 @@ export function UserFormModal({ open, user, onClose, onSaved }: UserFormModalPro
       onSaved(user ? "edit" : "create");
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace("/admin/login");
+        router.replace("/auth");
         return;
       }
       if (err instanceof ApiClientError && err.status === 403) {

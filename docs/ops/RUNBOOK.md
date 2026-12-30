@@ -10,16 +10,16 @@ Contoh di bawah memakai Docker Compose di Linux; untuk native Windows gunakan pa
 |---|---|---|---|
 | Reverse proxy + TLS | `caddy` (profil `edge`) | 80, 443 | Hanya ke `app:3000` |
 | Aplikasi web + API | `app` | 3000 (internal) | Next.js standalone; healthcheck `/api/health` |
-| Streaming | `mediamtx` | 8889/udp (publik), 8889/tcp internal, 9997 & 8888 loopback, 8554 internal | RTSP NVR via TCP → WHEP + HLS |
-| Thumbnail | `snapshotter` | — | ffmpeg 1 frame/interval; volume `snapshots_data` |
+| Streaming | `mediamtx` | 8889/udp (publik), 8889/tcp internal, 9997 & 8888 loopback, 8554 internal | RTSP NVR via TCP → HLS (config WebRTC dipertahankan, tidak dipakai UI) |
+| Snapshotter | `snapshotter` | — | ffmpeg 1 frame/interval; volume `snapshots_data`; endpoint thumbnail publik sudah dihapus |
 | Database | file SQLite | — | Volume `sqlite_data` (`/app/data/cctv.db`); native: `prisma/dev.db` |
 | Helper admin | `tools` (profil `tools`) | — | `prisma db push` / seed; sekali jalan |
 
 Alur penting:
-- Browser → Caddy → app (`/`, `/admin`, `/api/...`).
-- WHEP signaling: browser → app (`POST /api/public/stream/:id/whep`) → `http://mediamtx:8889/<path>/whep`.
-- HLS: browser → app (`/api/public/stream/:id/hls/...`) → `http://mediamtx:8888/<path>/...`.
-- Media WebRTC: browser → **UDP 8889** langsung ke host (ICE host dari `MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS`).
+- Browser → Caddy → app (`/` → redirect `/cctv`, `/auth` login admin → `/admin/*`, `/api/...`).
+- Halaman publik Next `/cctv` memutar HLS same-origin (`/api/public/stream/<slug>/hls/...`) dan polling status `/api/public/streams/status`.
+- HLS: browser → app (`/api/public/stream/:id-atau-slug/hls/...`) → `http://mediamtx:8888/<path>/...`.
+- WHEP/WebRTC tidak dipakai UI/app: endpoint proxy `POST/DELETE /api/public/stream/:id/whep` sudah dihapus; config MediaMTX WebRTC (ICE UDP 8889) dipertahankan tapi tidak dipakai.
 - App → MediaMTX Control API: `http://mediamtx:9997/v3/...`.
 
 ## 2. Operasi rutin
@@ -90,7 +90,7 @@ df -h / /var/lib/docker
 free -m
 ```
 
-Cek fungsional dari luar (HP/data seluler): halaman publik tampil, video WebRTC main, fallback HLS main, thumbnail ter-update, login admin berhasil.
+Cek fungsional dari luar (HP/data seluler): `/` redirect ke `/cctv`, halaman publik `/cctv` tampil, HLS main, status kamera (`/api/public/streams/status`) ter-update, login admin di `/auth` berhasil.
 
 | Sinyal | Sehat | Bermasalah |
 |---|---|---|
@@ -153,7 +153,8 @@ Cek fungsional dari luar (HP/data seluler): halaman publik tampil, video WebRTC 
    - Jika tetap gagal saat ditonton: cek NVR hidup & RTSP terjangkau dari server (`nc -vz <host-nvr> 554`), kredensial benar, dan simpan ulang NVR/kamera di admin.
 6. Setelah sehat, cek ulang `/api/health/streams` di UI admin.
 
-### 4.4 Video WebRTC tidak tampil, tetapi HLS jalan
+### 4.4 WebRTC/ICE (historis; UI/app tidak memakai WHEP)
+Halaman `/cctv` dan player memakai HLS fMP4 same-origin; langkah di bawah hanya relevan bila config MediaMTX WebRTC dipakai manual/di luar app.
 1. Pastikan **UDP 8889** terbuka di firewall host + cloud security group.
 2. `MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS` berisi IP publik VPS/domain (bukan `127.0.0.1`, bukan IP container `172.x`). Di Windows/Docker Desktop: IP LAN host.
 3. Recreate MediaMTX setelah ubah env: `docker compose --profile edge up -d --force-recreate mediamtx` (path akan di-resync otomatis). Cek env: `docker compose config | grep -A2 MTX_WEBRTCADDITIONALHOSTS`.
@@ -252,7 +253,7 @@ Setelah restore, resync path berjalan otomatis dan thumbnail akan diperbarui sna
    docker compose --profile tools run --rm tools       # bila schema berubah
    docker compose --profile edge up -d
    ```
-4. Verifikasi: `docker compose ps`, `/api/health`, stream dari luar (WebRTC + HLS), thumbnail, log `[resync]`.
+4. Verifikasi: `docker compose ps`, `/api/health`, `/cctv` + HLS dari luar, `/auth` login admin, log `[resync]`.
 
 ## 7. Batasan yang diketahui
 
@@ -261,7 +262,7 @@ Setelah restore, resync path berjalan otomatis dan thumbnail akan diperbarui sna
 - **Rotasi `CREDENTIAL_ENCRYPTION_KEY`** butuh re-enkripsi manual (simpan ulang NVR/kamera); key wajib base64 32 byte/hex 64.
 - **`/api/health` selalu HTTP 200**: monitor harus cek isi JSON `data.status`/`data.db`.
 - **`SITE_ADDRESS=:80`** hanya untuk development; produksi wajib domain + HTTPS.
-- **WebRTC butuh UDP 8889 terbuka** dan `MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS` benar; `8889/tcp` tidak dipublish; HLS fallback bila UDP diblokir.
+- **UI/app hanya memakai HLS fMP4 same-origin**; WHEP/WebRTC tidak dipakai (endpoint proxy WHEP dihapus, config MediaMTX WebRTC dipertahankan). `MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS`/UDP 8889 hanya relevan bila WebRTC dipakai manual.
 - **Docker Desktop Windows + WSL2 bukan untuk produksi 200 penonton**; Windows native cocok untuk single PC/LAN kecil.
 - **Seed** idempoten; password admin existing tidak di-reset; production menolak password default/pendek dan `SEED_DEMO=true`.
 

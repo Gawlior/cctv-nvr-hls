@@ -60,7 +60,7 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
         setForbidden(false);
       } catch (err) {
         if (err instanceof ApiClientError && err.status === 401) {
-          router.replace("/admin/login");
+          router.replace("/auth");
           return;
         }
         if (err instanceof ApiClientError && err.status === 403) {
@@ -116,7 +116,7 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
       setDeleteTarget(null);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace("/admin/login");
+        router.replace("/auth");
         return;
       }
       if (err instanceof ApiClientError && err.status === 403) {

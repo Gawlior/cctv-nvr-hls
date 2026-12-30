@@ -29,7 +29,7 @@ export default function AdminDashboardLayout({ children }: { children: ReactNode
       setStatus("ready");
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace("/admin/login");
+        router.replace("/auth");
         return;
       }
       setError(errorMessage(err));
@@ -50,7 +50,7 @@ export default function AdminDashboardLayout({ children }: { children: ReactNode
     } finally {
       setLoggingOut(false);
     }
-    router.replace("/admin/login");
+    router.replace("/auth");
   }, [router]);
 
   if (status === "error") {
@@ -65,7 +65,7 @@ export default function AdminDashboardLayout({ children }: { children: ReactNode
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Coba Lagi
             </button>
-            <Link href="/admin/login" className="btn-secondary">
+            <Link href="/auth" className="btn-secondary">
               Ke Halaman Login
             </Link>
           </div>

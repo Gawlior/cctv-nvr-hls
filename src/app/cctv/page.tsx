@@ -29,6 +29,11 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+// URL kamera portal disimpan relatif agar same-origin (tanpa CORS). URL legacy lain dibiarkan.
+function normalizePortalUrl(url: string): string {
+  return url.replace(/^https?:\/\/cctv\.saranganvision\.my\.id(?=\/|$)/i, "");
+}
+
 const DEFAULT_RUNNING_TEXT =
   "Pantau kondisi lalu lintas dan fasilitas publik secara langsung.";
 
@@ -48,7 +53,7 @@ export default async function CctvLegacyPage() {
     address: row.address,
     lat: row.latitude,
     lng: row.longitude,
-    url: row.url,
+    url: normalizePortalUrl(row.url),
   }));
   const wifi: LiveWifiItem[] = wifiRows.map((row) => ({
     id: row.id,

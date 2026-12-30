@@ -1,6 +1,6 @@
 # Panduan Setup Windows — Portal CCTV Publik (SQLite, tanpa Docker)
 
-Portal ini berjalan **native di Windows**: Node.js + SQLite (file DB, tanpa server database) + MediaMTX + ffmpeg (opsional untuk thumbnail). Docker **tidak diperlukan**.
+Portal ini berjalan **native di Windows**: Node.js + SQLite (file DB, tanpa server database) + MediaMTX + ffmpeg (opsional untuk snapshotter; endpoint thumbnail publik sudah dihapus). Docker **tidak diperlukan**.
 
 ## 0. Ringkasan komponen
 
@@ -8,8 +8,8 @@ Portal ini berjalan **native di Windows**: Node.js + SQLite (file DB, tanpa serv
 |---|---|---|---|
 | Node.js 22+ | Wajib | Menjalankan Next.js & script | 3000 (app) |
 | SQLite | Wajib (tanpa install) | Database file `prisma/dev.db` | — |
-| MediaMTX | Wajib untuk streaming | RTSP → WebRTC (WHEP) + HLS | 8889/tcp+udp (loopback), 9997, 8888 |
-| ffmpeg | Opsional | Thumbnail/snapshotter | — |
+| MediaMTX | Wajib untuk streaming | RTSP → HLS (proxy app; config WebRTC dipertahankan, tidak dipakai UI) | 8889/tcp+udp (loopback), 9997, 8888 |
+| ffmpeg | Opsional | Snapshotter (endpoint thumbnail publik sudah dihapus) | — |
 | Caddy | Opsional | HTTPS/reverse proxy | 80/443 |
 
 Tidak ada database server, tidak ada port 3306, tidak ada Docker.
@@ -96,9 +96,15 @@ mediamtx .\infra\mediamtx\mediamtx.yml
 npm run dev
 ```
 
+Impor data legacy untuk halaman `/cctv` (default dump `cctv-frontend/u936013138_cctv.sql`, di-ignore; 15 grup, 34 CCTV/30 aktif, 7 WiFi):
+
+```powershell
+npx tsx scripts\import-legacy-cctv.ts
+```
+
 Buka:
-- Portal publik: <http://localhost:3000>
-- Login operator/admin: <http://localhost:3000/admin/login>
+- Portal publik: <http://localhost:3000> → redirect ke <http://localhost:3000/cctv> (HLS + status same-origin, tanpa CORS)
+- Login operator/admin: <http://localhost:3000/auth> (`/admin/login` redirect ke `/auth`; tanpa sesi admin diarahkan ke `/auth`; setelah login → `/admin/*`)
 - Kredensial awal: `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` di `.env` (default `admin@example.com` / `admin12345`) — **ganti sebelum produksi** (menu Manajemen User).
 
 **Terminal 3 (opsional) — thumbnail:**
@@ -114,7 +120,7 @@ $env:FFMPEG_PATH = "C:\path\ke\ffmpeg.exe"
 npx tsx scripts\snapshotter.ts
 ```
 
-Tanpa snapshotter, portal dan streaming tetap jalan; hanya thumbnail yang menampilkan placeholder.
+Tanpa snapshotter, portal dan streaming tetap jalan (endpoint thumbnail publik Next sudah dihapus).
 
 ## 4. Cek cepat
 
@@ -132,17 +138,12 @@ Get-Item .\prisma\dev.db | Select-Object FullName, Length, LastWriteTime
 
 Setelah login, buka menu **NVR** → tambah NVR (host/user/password/brand) → **Test Koneksi** (sekarang benar-benar login RTSP; gagal 401 berarti username/password/brand salah) → **Scan** untuk auto-detect channel kamera 1–N lalu impor sekaligus. Kamera juga bisa ditambah manual di menu **Kamera**. Backend otomatis membentuk URL RTSP dan mendaftarkan path ke MediaMTX.
 
-## 5. WebRTC / ICE / HLS
+## 5. HLS / WebRTC
 
-- Config native mengikat WHEP/HTTP (`8889/tcp`), HLS (`8888`), dan API (`9997`) ke `127.0.0.1`; media **ICE UDP** bind ke `0.0.0.0:8889` agar perangkat lain di LAN bisa menerima video WebRTC. Browser mengakses WHEP/HLS lewat proxy app (`/api/public/stream/...`), jadi UI tetap di port 3000.
-- **Akses LAN (perangkat lain di Wi-Fi yang sama):** izinkan **UDP 8889** di Windows Firewall (Private):
-  ```powershell
-  New-NetFirewallRule -DisplayName "Portal CCTV WebRTC UDP 8889" -Direction Inbound -Protocol UDP -LocalPort 8889 -Action Allow -Profile Private
-  ```
-  Lalu buka `http://<IP_LAN_PC>:3000` dari perangkat tersebut. WebRTC memakai kandidat IP LAN otomatis dari `webrtcIPsFromInterfaces: true`.
-- **Akses internet via Cloudflare Tunnel:** UDP tidak bisa lewat tunnel. Player otomatis memilih **HLS** (bukan WebRTC) saat hostname publik/tunnel. Pastikan sub-stream NVR memakai **H.264** agar kompatibel di semua perangkat (H.265 hanya jalan di perangkat yang mendukung HEVC).
-- Untuk WebRTC dari internet (bukan tunnel), perlu IP publik + forward UDP 8889 ke PC ini, lalu isi `webrtcAdditionalHosts` dengan IP/domain publik di `infra/mediamtx/mediamtx.yml`.
-- Jika WebRTC gagal, player otomatis fallback ke HLS lewat proxy app.
+- Halaman `/cctv` memutar HLS fMP4 **same-origin** lewat proxy app (`/api/public/stream/<slug>/hls`) dan polling status same-origin (`/api/public/streams/status`), jadi jalan di `http://localhost:3000/cctv` maupun domain publik tanpa CORS.
+- Config native MediaMTX (WHEP/HTTP `8889/tcp`, HLS `8888`, API `9997` loopback; ICE UDP `0.0.0.0:8889`) tidak dihapus, tetapi UI/app **tidak lagi memakai WHEP/WebRTC**; endpoint proxy WHEP sudah dihapus. Firewall UDP 8889 tidak diperlukan untuk UI.
+- **Akses internet via Cloudflare Tunnel:** UDP tidak bisa lewat tunnel; semua host memakai HLS lewat proxy app. Pastikan sub-stream NVR memakai **H.264** agar kompatibel di semua perangkat (H.265 hanya jalan di perangkat yang mendukung HEVC).
+- Akses LAN (perangkat lain di Wi-Fi yang sama): buka `http://<IP_LAN_PC>:3000/cctv`; stream tetap lewat HLS proxy app di port 3000.
 
 ## 6. Docker (opsional, tidak diperlukan)
 
@@ -181,7 +182,8 @@ Invoke-RestMethod http://127.0.0.1:9997/v3/paths/list
 ```
 Pastikan terminal MediaMTX masih jalan dan YAML valid. Path kamera bersifat in-memory: aplikasi otomatis melakukan **resync** saat startup dan tiap ±60 detik (lihat log `[resync]`).
 
-### Thumbnail 404
+### Snapshotter / thumbnail
+- Endpoint thumbnail publik Next (`/api/public/cameras/<id>/thumbnail`) sudah dihapus; snapshotter bersifat opsional.
 - Pastikan `ffmpeg -version` jalan atau set `$env:FFMPEG_PATH`.
 - Snapshotter hanya mengambil dari kamera aktif; NVR/RTSP harus bisa dijangkau dari PC ini.
 - File muncul di `.\snapshots\<cameraId>.jpg`.

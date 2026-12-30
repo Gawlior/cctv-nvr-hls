@@ -117,14 +117,6 @@ export const userUpdateSchema = z.object({
   role: z.enum(["admin", "operator"]).optional(),
 });
 
-export const publicCameraQuerySchema = z.object({
-  category: z.string().trim().optional(),
-  q: z.string().trim().max(120).optional(),
-  status: z.enum(["online", "offline", "all"]).optional().default("all"),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(50),
-});
-
 export const auditQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),

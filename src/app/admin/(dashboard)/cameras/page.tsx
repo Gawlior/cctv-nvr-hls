@@ -42,7 +42,7 @@ export default function AdminCamerasPage() {
         setError(null);
       } catch (err) {
         if (err instanceof ApiClientError && err.status === 401) {
-          router.replace("/admin/login");
+          router.replace("/auth");
           return;
         }
         setError(errorMessage(err));
@@ -96,7 +96,7 @@ export default function AdminCamerasPage() {
       setDeleteTarget(null);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
-        router.replace("/admin/login");
+        router.replace("/auth");
         return;
       }
       setDeleteError(errorMessage(err));

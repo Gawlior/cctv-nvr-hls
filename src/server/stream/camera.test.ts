@@ -3,10 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { findFirst } = vi.hoisted(() => ({ findFirst: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { camera: { findFirst } } }));
 
-import {
-  findPublicActiveCamera,
-  findPublicCameraByIdOrSlug,
-} from "@/server/stream/camera";
+import { findPublicCameraByIdOrSlug } from "@/server/stream/camera";
 
 describe("findPublicCameraByIdOrSlug", () => {
   beforeEach(() => findFirst.mockReset());
@@ -29,15 +26,5 @@ describe("findPublicCameraByIdOrSlug", () => {
   it("returns null for empty identifier without querying", async () => {
     await expect(findPublicCameraByIdOrSlug("  ")).resolves.toBeNull();
     expect(findFirst).not.toHaveBeenCalled();
-  });
-
-  it("keeps findPublicActiveCamera alias compatible", async () => {
-    findFirst.mockResolvedValue(null);
-    await expect(findPublicActiveCamera("missing")).resolves.toBeNull();
-    expect(findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { OR: [{ id: "missing" }, { slug: "missing" }], isPublic: true, isActive: true },
-      }),
-    );
   });
 });

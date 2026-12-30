@@ -54,7 +54,7 @@ export default function AdminDashboardPage() {
           result.reason.status === 401,
       );
       if (unauthorized) {
-        router.replace("/admin/login");
+        router.replace("/auth");
         return;
       }
 

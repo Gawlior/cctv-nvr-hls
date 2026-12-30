@@ -586,7 +586,7 @@
     }
 
     function portalOriginFromUrl(url) {
-        try { return new URL(String(url || '')).origin; } catch (e) { return null; }
+        try { return new URL(String(url || ''), window.location.origin).origin; } catch (e) { return null; }
     }
 
     function cameraStatusOf(item) {

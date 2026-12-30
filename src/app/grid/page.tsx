@@ -1,12 +1,5 @@
-"use client";
-
-import PublicShell from "@/components/public/PublicShell";
-import GridView from "@/features/public/GridView";
+import { redirect } from "next/navigation";
 
 export default function GridPage() {
-  return (
-    <PublicShell>
-      <GridView />
-    </PublicShell>
-  );
+  redirect("/cctv");
 }
